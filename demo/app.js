@@ -5,6 +5,7 @@
   const toggle = document.getElementById("liga");
   const gemination = document.getElementById("gem");
   const silent = document.getElementById("silent");
+  const historical = document.getElementById("history");
   const size = document.getElementById("size");
   const sizeValue = document.getElementById("size-value");
   const specimen = document.getElementById("sample");
@@ -15,12 +16,14 @@
     const liga = toggle.checked ? 1 : 0;
     const clig = gemination.checked ? 1 : 0;
     const calt = silent.checked ? 1 : 0;
+    const ss01 = historical.checked ? 1 : 0;
     document.documentElement.style.setProperty("--liga", String(liga));
     document.documentElement.style.setProperty("--clig", String(clig));
     document.documentElement.style.setProperty("--calt", String(calt));
+    document.documentElement.style.setProperty("--ss01", String(ss01));
     document.documentElement.style.setProperty("--size", `${size.value}px`);
     if (specimen) {
-      specimen.style.fontFeatureSettings = `"liga" ${liga}, "clig" ${clig}, "calt" ${calt}`;
+      specimen.style.fontFeatureSettings = `"liga" ${liga}, "clig" ${clig}, "calt" ${calt}, "ss01" ${ss01}`;
     }
     sizeValue.textContent = size.value;
     try {
@@ -30,6 +33,7 @@
           on: toggle.checked,
           gem: gemination.checked,
           silent: silent.checked,
+          history: historical.checked,
           family: family.value,
           size: size.value,
         }),
@@ -45,6 +49,7 @@
       toggle.checked = saved.on !== false;
       gemination.checked = saved.gem !== false;
       silent.checked = saved.silent !== false;
+      historical.checked = saved.history === true;
       family.value = saved.family === "pile" ? "pile" : "fused";
       size.value = saved.size || size.value;
     }
@@ -55,6 +60,7 @@
   toggle.addEventListener("change", apply);
   gemination.addEventListener("change", apply);
   silent.addEventListener("change", apply);
+  historical.addEventListener("change", apply);
   family.addEventListener("change", apply);
   size.addEventListener("input", apply);
   const params = new URLSearchParams(window.location.search);

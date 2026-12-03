@@ -59,7 +59,7 @@ BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
 DIST = ROOT / "dist"
 
 STYLE = "Regular"
-VERSION = "0.700"
+VERSION = "0.800"
 
 #: Métriques verticales de la fonte Pile : la pile la plus haute (trois lettres
 #: dont un i pointé) monte à ~2818 unités ; l'ascendante est fixée à 2900.
@@ -121,6 +121,7 @@ LAYOUT_FEATURES = [
     "locl",
     "clig",
     "liga",
+    "ss01",
     "calt",
     "dlig",
     "kern",
@@ -504,6 +505,16 @@ feature calt {{
   lookup SILENT;
 }} calt;
 
+
+# Variante historique : le s non final devient un s long.
+lookup HISTORICAL {{
+  sub s' [{letters}] by longs;
+}} HISTORICAL;
+
+feature ss01 {{
+  lookup HISTORICAL;
+}} ss01;
+
 # Empêche la ligature des nasales quand elles ne sont pas nasales :
 #   ane, animal, année, banane, bonne, bon ami  -> pas de ligature
 #   grand, enfant, onze, bon jour               -> ligature
@@ -647,7 +658,7 @@ def build(
     # pour conserver GPOS/GDEF (crénage, accents) d'Inter.
     twin = _prepare_font(base_font, variant)
     addOpenTypeFeaturesFromString(twin, feature_text(twin))
-    merge_features(font, twin, ("clig", "calt", "liga"))
+    merge_features(font, twin, ("clig", "calt", "liga", "ss01"))
 
     if do_subset:
         subset(font)

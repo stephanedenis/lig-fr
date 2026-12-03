@@ -211,7 +211,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.7, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.8, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -433,6 +433,39 @@ def test_stack_shaping(stack_shaper: Shaper) -> None:
         "s.sup",
         "space",
     ]
+
+
+def test_ss01_feature_exists(font: TTFont) -> None:
+    tags = {
+        record.FeatureTag
+        for record in font["GSUB"].table.FeatureList.FeatureRecord
+    }
+    assert "ss01" in tags
+
+
+def test_historical_long_s(shaper: Shaper) -> None:
+    assert shaper.shape("maison", features={"ss01": True}) == [
+        "m",
+        "ai.liga",
+        "longs",
+        "on.liga",
+    ]
+    assert shaper.shape("sons", features={"ss01": True}) == ["longs", "on.liga", "s"]
+    assert shaper.shape("histoire", features={"ss01": True}) == [
+        "h",
+        "i",
+        "longs",
+        "t",
+        "oi.liga",
+        "r",
+        "e",
+    ]
+    assert "longs" not in shaper.shape("poisson", features={"ss01": True})
+    assert shaper.shape("français ", features={"ss01": True})[-2:] == ["s.sup", "space"]
+
+
+def test_stack_historical_long_s(stack_shaper: Shaper) -> None:
+    assert "longs" in stack_shaper.shape("maison", features={"ss01": True})
 
 
 def test_kerning_is_preserved(font: TTFont) -> None:

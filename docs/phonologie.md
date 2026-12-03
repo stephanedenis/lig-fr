@@ -169,6 +169,15 @@ L'ordre des lookups est : `et`/`ez`, puis les lettres muettes, puis le blocage
 nasal et les autres ligatures. C'est ce qui permet à `une` de garder son `e`
 dans le contexte du blocage et à `blanc` son `c` après le `n`.
 
+## Variante historique
+
+La fonction `ss01` remplace le `s` non final par le **s long** `ſ`. Elle est
+définie avant les ligatures pour que le `s` soit encore un glyphe de base dans
+son contexte : `maiſon`, `hiſtoire`, `sons` (le `s` final reste `s`). Le `ss`
+doublé est déjà devenu `s.gem` par `clig` et n'est pas transformé. C'est le
+symbole typographique que la généralisation du `s` court a effacé. Activer :
+`font-feature-settings: "ss01" 1`.
+
 ## Le doublage des consonnes
 
 Une consonne doublée note un seul son : `nn` dans `bonne`, `mm` dans `femme`,

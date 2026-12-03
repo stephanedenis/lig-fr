@@ -1,7 +1,7 @@
 @font-face {
   font-family: "Lig-FR";
-  src: url("../dist/LigFR-Regular.woff2?v=7") format("woff2"),
-       url("../dist/LigFR-Regular.ttf?v=7") format("truetype");
+  src: url("../dist/LigFR-Regular.woff2?v=8") format("woff2"),
+       url("../dist/LigFR-Regular.ttf?v=8") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -9,8 +9,8 @@
 
 @font-face {
   font-family: "Lig-FR Pile";
-  src: url("../dist/LigFRPile-Regular.woff2?v=7") format("woff2"),
-       url("../dist/LigFRPile-Regular.ttf?v=7") format("truetype");
+  src: url("../dist/LigFRPile-Regular.woff2?v=8") format("woff2"),
+       url("../dist/LigFRPile-Regular.ttf?v=8") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -31,6 +31,7 @@
   --liga: 1;
   --clig: 1;
   --calt: 1;
+  --ss01: 0;
   --family: "Lig-FR", Georgia, serif;
 }
 
@@ -159,7 +160,7 @@ main {
 .specimen-text {
   font-family: var(--family);
   font-size: var(--size);
-  font-feature-settings: "liga" var(--liga), "clig" var(--clig), "calt" var(--calt);
+  font-feature-settings: "liga" var(--liga), "clig" var(--clig), "calt" var(--calt), "ss01" var(--ss01);
   line-height: 1.5;
   letter-spacing: 0.005em;
   outline: none;
