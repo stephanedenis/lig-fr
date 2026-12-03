@@ -1,0 +1,282 @@
+@font-face {
+  font-family: "Lig-FR";
+  src: url("../dist/LigFR-Regular.woff2") format("woff2"),
+       url("../dist/LigFR-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f5f1e9;
+  --paper-deep: #ece6da;
+  --card: #fffdf8;
+  --ink: #17140f;
+  --muted: #6d6458;
+  --line: #d9d0c1;
+  --accent: #8f3125;
+  --accent-soft: #e9d9d3;
+  --radius: 16px;
+  --max: 1080px;
+  --size: 28px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #fffaf0 0%, transparent 60%),
+    var(--paper);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--accent-soft); }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+
+.mono {
+  font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", monospace;
+  font-size: 0.92em;
+}
+
+.hero {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 7vw, 6rem) 1.5rem 2.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.8rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.wordmark {
+  margin: 0;
+  font-family: "Lig-FR", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(4.5rem, 15vw, 9.5rem);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+}
+
+.tagline {
+  margin: 1.2rem 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+  color: var(--accent);
+}
+
+.lede {
+  max-width: 46rem;
+  margin: 1.6rem 0 0;
+  font-size: 1.06rem;
+  color: #3b352c;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  cursor: pointer;
+  user-select: none;
+}
+
+.switch input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--accent);
+}
+
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.range input { accent-color: var(--accent); width: 13rem; }
+
+main {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 1.5rem 4rem;
+}
+
+.specimen {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  box-shadow: 0 1px 0 #fff inset, 0 18px 40px -32px rgba(23, 20, 15, 0.45);
+}
+
+.specimen-text {
+  font-family: "Lig-FR", Georgia, serif;
+  font-size: var(--size);
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+  outline: none;
+  min-height: 6em;
+}
+
+.specimen-text:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.6rem;
+  border-radius: 4px;
+}
+
+.hint {
+  margin: 1.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+section + section { margin-top: 4rem; }
+
+h2 {
+  margin: 0 0 0.6rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  letter-spacing: -0.01em;
+}
+
+.section-lede {
+  max-width: 44rem;
+  margin: 0 0 1.4rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+thead th {
+  text-align: left;
+  padding: 0.85rem 1rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid #eee7db;
+  vertical-align: middle;
+}
+
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #fbf7ef; }
+
+.grapheme {
+  font-family: "Lig-FR", Georgia, serif;
+  font-size: 1.9rem;
+  line-height: 1;
+  font-feature-settings: "liga" 1;
+  white-space: nowrap;
+}
+
+.sound {
+  font-family: "DejaVu Sans", "Noto Sans", ui-sans-serif, sans-serif;
+  font-size: 1.05rem;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.example { color: var(--muted); }
+
+.rendered {
+  font-family: "Lig-FR", Georgia, serif;
+  font-size: 1.35rem;
+  font-feature-settings: "liga" 1;
+  white-space: nowrap;
+}
+
+.remark {
+  font-size: 0.86rem;
+  color: var(--muted);
+  min-width: 12rem;
+}
+
+.usage pre {
+  margin: 0 0 1.2rem;
+  padding: 1.2rem 1.4rem;
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: #1b1712;
+  color: #f4ede1;
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.usage code { font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", monospace; }
+
+.notes ul {
+  margin: 1rem 0 0;
+  padding-left: 1.2rem;
+  max-width: 52rem;
+}
+
+.notes li { margin-bottom: 0.8rem; }
+
+.notes em { font-style: italic; }
+
+footer {
+  border-top: 1px solid var(--line);
+  background: var(--paper-deep);
+}
+
+footer p {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 1.6rem 1.5rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* Bascule des ligatures : la police les a active par défaut. */
+body.liga-off .specimen-text { font-feature-settings: "liga" 0; }
+
+@media (max-width: 640px) {
+  .controls { gap: 0.9rem; }
+  .range input { width: 9rem; }
+  .remark { min-width: 9rem; }
+}

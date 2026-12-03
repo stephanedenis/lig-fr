@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lig-FR — un symbole, un son</title>
+  <meta name="description" content="Lig-FR, police web française à ligatures : ph, eau, an, en, eu, in… chaque son simple en un seul symbole.">
+  <link rel="stylesheet" href="demo/style.css">
+  <script src="demo/ligatures.js" defer></script>
+  <script src="demo/app.js" defer></script>
+</head>
+<body class="liga-on">
+  <header class="hero">
+    <p class="eyebrow">Police web · français</p>
+    <h1 class="wordmark">Lig-FR</h1>
+    <p class="tagline">Un symbole, un son.</p>
+    <p class="lede">
+      Vingt-cinq graphèmes français — <span class="mono">ph</span>,
+      <span class="mono">eau</span>, <span class="mono">an</span>,
+      <span class="mono">en</span>, <span class="mono">eu</span>,
+      <span class="mono">in</span>… — sont soudés en un seul signe par la
+      fonction OpenType <span class="mono">liga</span>. Les lettres restent
+      reconnaissables&nbsp;: c'est la graphie qui se resserre, pas le texte qui
+      change.
+    </p>
+    <div class="controls" role="group" aria-label="Réglages du spécimen">
+      <label class="switch">
+        <input type="checkbox" id="liga" checked>
+        <span>Ligatures</span>
+      </label>
+      <label class="range">
+        <span>Corps <output id="size-value">28</output> px</span>
+        <input type="range" id="size" min="16" max="64" value="28">
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section class="specimen" aria-label="Spécimen">
+      <div class="specimen-text" id="sample" contenteditable="true" spellcheck="false">
+        Le chat de la voisine dort sur le toit. Les enfants chantent dans la
+        montagne et le beau temps revient. Un pain, un vin, un parfum&nbsp;:
+        tout un poème français.
+      </div>
+      <p class="hint">Texte modifiable. Les ligatures se recalculent à la frappe.</p>
+    </section>
+
+    <section class="cascade">
+      <h2>Les vingt-cinq graphèmes</h2>
+      <p class="section-lede">
+        Chaque ligne est rendue avec la police. La colonne «&nbsp;son&nbsp;» donne
+        la transcription API simplifiée&nbsp;; la colonne «&nbsp;rendu&nbsp;»
+        montre le graphème dans un mot.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Graphème</th>
+              <th scope="col">Son</th>
+              <th scope="col">Exemple</th>
+              <th scope="col">Rendu</th>
+              <th scope="col">Remarque</th>
+            </tr>
+          </thead>
+          <tbody id="ligatures"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="usage">
+      <h2>Dans une page</h2>
+      <pre><code>@font-face {
+  font-family: "Lig-FR";
+  src: url("dist/LigFR-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.exemple {
+  font-family: "Lig-FR", system-ui, sans-serif;
+  font-feature-settings: "liga" 1;   /* actif par défaut */
+}
+
+/* Pour lire sans ligatures */
+.exemple.sans {
+  font-feature-settings: "liga" 0;
+}</code></pre>
+      <p>
+        Les ligatures sont une substitution de rendu. Le texte sélectionné ou
+        copié reste <span class="mono">phare</span>, <span class="mono">beau</span>,
+        <span class="mono">enfant</span> — jamais une transcription. Un lecteur
+        d'écran lit donc la langue, pas la fonte.
+      </p>
+    </section>
+
+    <section class="notes">
+      <h2>Ce que la police sait, ce qu'elle ignore</h2>
+      <ul>
+        <li><strong>Les nasales sont contextuelles.</strong> <span class="mono">an</span>
+          se lie dans <em>grand</em> et <em>enfant</em>, mais pas dans
+          <em>anne</em>, <em>animal</em>, <em>banane</em> ni <em>bonne</em> :
+          la consonne qui suit décide.</li>
+        <li><strong>La liaison devant voyelle est respectée.</strong>
+          <em>bon jour</em> se lie, <em>bon ami</em> non.</li>
+        <li><strong>Les exceptions grecques restent à la main.</strong>
+          <span class="mono">ch</span> se lie partout, y compris dans
+          <em>chrétien</em> et <em>chœur</em> où il note /k/.</li>
+        <li><strong>Les majuscules ne sont pas traitées.</strong> La table ne
+          couvre que les bas de casse.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      <strong>Lig-FR</strong> 0.1 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
+      (SIL OFL 1.1). Le code du projet est sous licence MIT.
+      <a href="https://github.com/stephanedenis/lig-fr">Code source</a>.
+    </p>
+  </footer>
+</body>
+</html>

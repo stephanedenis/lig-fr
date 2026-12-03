@@ -1,0 +1,262 @@
+"""Tests de la police Lig-FR.
+
+Les tests construisent la police dans un dossier temporaire, puis interrogent
+le résultat avec HarfBuzz : c'est le rendu réel qui est vérifié, pas seulement
+la présence de règles dans le fichier.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import uharfbuzz as hb
+from fontTools.ttLib import TTFont
+
+from ligfr.build import DEMO_HEADER, build, demo_js
+from ligfr.table import LIGATURES
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="session")
+def built(tmp_path_factory) -> dict[str, Path]:
+    out = tmp_path_factory.mktemp("ligfr")
+    return build(out_dir=out, verbose=False)
+
+
+@pytest.fixture(scope="session")
+def font(built) -> TTFont:
+    return TTFont(built["ttf"])
+
+
+class Shaper:
+    """Petit façonneur HarfBuzz, avec noms de glyphes lisibles."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.order = TTFont(path).getGlyphOrder()
+        self.blob = hb.Blob.from_file_path(str(path))
+        self.face = hb.Face(self.blob)
+        self.font = hb.Font(self.face)
+
+    def shape(self, text: str, liga: bool = True, features=None) -> list[str]:
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.guess_segment_properties()
+        hb.shape(self.font, buf, {"liga": liga} if features is None else features)
+        return [self.order[info.codepoint] for info in buf.glyph_infos]
+
+    def width(self, text: str, liga: bool = True) -> int:
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.guess_segment_properties()
+        hb.shape(self.font, buf, {"liga": liga})
+        return sum(pos.x_advance for pos in buf.glyph_positions)
+
+
+@pytest.fixture(scope="session")
+def shaper(built) -> Shaper:
+    return Shaper(built["ttf"])
+
+
+# ---------------------------------------------------------------------------
+# Chaque graphème se lie
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
+def test_every_ligature_is_one_glyph(shaper: Shaper, lig) -> None:
+    assert shaper.shape(lig.grapheme) == [lig.glyph]
+
+
+@pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
+def test_ligature_is_narrower(shaper: Shaper, lig) -> None:
+    assert shaper.width(lig.grapheme) < shaper.width(lig.grapheme, liga=False)
+
+
+# ---------------------------------------------------------------------------
+# Le match le plus long : eau avant au, ain/ein/aim avant ai
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "word, expected",
+    [
+        ("beau", ["b", "eau.liga"]),
+        ("aussi", ["au.liga", "s", "s", "i"]),
+        ("pain", ["p", "ain.liga"]),
+        ("plein", ["p", "l", "ein.liga"]),
+        ("faim", ["f", "aim.liga"]),
+        ("maison", ["m", "ai.liga", "s", "on.liga"]),
+    ],
+)
+def test_longest_match(shaper: Shaper, word: str, expected: list[str]) -> None:
+    assert shaper.shape(word) == expected
+
+
+# ---------------------------------------------------------------------------
+# Les nasales ne se lient pas quand elles ne sont pas nasales
+# ---------------------------------------------------------------------------
+
+
+BLOCKED = {
+    "anne": {"an.liga"},
+    "année": {"an.liga"},
+    "banane": {"an.liga"},
+    "animal": {"an.liga"},
+    "bonne": {"on.liga"},
+    "une": {"un.liga"},
+    "vinyle": {"in.liga"},
+    "automne": {"om.liga"},
+    "femme": {"em.liga"},
+    "ami": {"am.liga"},
+    "bon ami": {"on.liga"},
+}
+
+
+@pytest.mark.parametrize("word, forbidden", BLOCKED.items(), ids=BLOCKED.keys())
+def test_nasal_blocking(shaper: Shaper, word: str, forbidden: set[str]) -> None:
+    shaped = set(shaper.shape(word))
+    assert not (shaped & forbidden), f"{word} ne devrait pas produire {forbidden}"
+
+
+@pytest.mark.parametrize(
+    "word, expected",
+    [
+        ("grand", "an.liga"),
+        ("enfant", "en.liga"),
+        ("enfant", "an.liga"),
+        ("champ", "am.liga"),
+        ("temps", "em.liga"),
+        ("vin", "in.liga"),
+        ("important", "im.liga"),
+        ("bon", "on.liga"),
+        ("ombre", "om.liga"),
+        ("brun", "un.liga"),
+        ("parfum", "um.liga"),
+        ("bon jour", "on.liga"),
+        ("onze", "on.liga"),
+    ],
+)
+def test_nasal_ligatures(shaper: Shaper, word: str, expected: str) -> None:
+    assert expected in shaper.shape(word)
+
+
+def test_liaison_blocks_nasal(shaper: Shaper) -> None:
+    """Devant une voyelle de liaison, le n est prononcé : pas de ligature."""
+    assert "on.liga" not in shaper.shape("bon ami")
+    assert "on.liga" in shaper.shape("bon jour")
+
+
+# ---------------------------------------------------------------------------
+# Hors ligatures, le texte est intact
+# ---------------------------------------------------------------------------
+
+
+def test_ligatures_can_be_disabled(shaper: Shaper) -> None:
+    assert shaper.shape("phare", liga=False) == ["p", "h", "a", "r", "e"]
+    assert shaper.shape("anne", liga=False) == ["a", "n", "n", "e"]
+
+
+def test_uppercase_is_untouched(shaper: Shaper) -> None:
+    shaped = shaper.shape("PHARE")
+    assert shaped and not any(name.endswith(".liga") for name in shaped)
+
+
+def test_no_nasal_glyph_leaks_when_disabled(shaper: Shaper) -> None:
+    assert shaper.shape("anne", liga=False) == ["a", "n", "n", "e"]
+
+
+# ---------------------------------------------------------------------------
+# Structure de la police
+# ---------------------------------------------------------------------------
+
+
+def test_family_names(font: TTFont) -> None:
+    assert font["name"].getDebugName(1) == "Lig-FR"
+    assert font["name"].getDebugName(2) == "Regular"
+    assert font["name"].getDebugName(6) == "LigFR-Regular"
+    assert font["name"].getDebugName(16) == "Lig-FR"
+
+
+def test_version(font: TTFont) -> None:
+    assert font["head"].fontRevision == pytest.approx(0.1, abs=0.001)
+
+
+def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
+    """Sans réglage explicite, HarfBuzz active liga : c'est le comportement web."""
+    assert shaper.shape("phare", features={}) == ["ph.liga", "a", "r", "e"]
+
+
+def test_kerning_is_preserved(font: TTFont) -> None:
+    assert "GPOS" in font
+    tags = {
+        record.FeatureTag
+        for record in font["GPOS"].table.FeatureList.FeatureRecord
+    }
+    assert "kern" in tags
+
+
+def test_demo_assets_exist() -> None:
+    for relative in (
+        "index.html",
+        "demo/style.css",
+        "demo/app.js",
+        "demo/ligatures.js",
+        "dist/LigFR-Regular.woff2",
+        "dist/LigFR-Regular.ttf",
+    ):
+        assert (ROOT / relative).is_file(), relative
+
+
+def test_liga_feature_exists(font: TTFont) -> None:
+    tags = {
+        record.FeatureTag
+        for record in font["GSUB"].table.FeatureList.FeatureRecord
+    }
+    assert "liga" in tags
+
+
+def test_ligature_glyphs_are_composites(font: TTFont) -> None:
+    glyf = font["glyf"]
+    for lig in LIGATURES:
+        glyph = glyf[lig.glyph]
+        assert glyph.numberOfContours == -1, lig.glyph
+        assert [component.glyphName for component in glyph.components]
+
+
+def test_ligature_glyphs_are_not_encoded(font: TTFont) -> None:
+    encoded = set(font.getBestCmap().values())
+    for lig in LIGATURES:
+        assert lig.glyph not in encoded, lig.glyph
+
+
+def test_all_ligature_glyphs_exist(font: TTFont) -> None:
+    order = set(font.getGlyphOrder())
+    for lig in LIGATURES:
+        assert lig.glyph in order, lig.glyph
+        assert "n.nonnasal" in order
+        assert "m.nonnasal" in order
+
+
+def test_woff2_is_valid(built) -> None:
+    woff2 = TTFont(built["woff2"])
+    assert woff2.flavor == "woff2"
+    assert len(woff2.getGlyphOrder()) == len(TTFont(built["ttf"]).getGlyphOrder())
+
+
+def test_subset_keeps_french(font: TTFont) -> None:
+    cmap = font.getBestCmap()
+    for char in "aàâäéèêëîïôöùûüÿçœæ«»’…€":
+        assert ord(char) in cmap, char
+
+
+# ---------------------------------------------------------------------------
+# Données de la démonstration : une seule source de vérité
+# ---------------------------------------------------------------------------
+
+
+def test_demo_data_is_generated_from_table() -> None:
+    current = (ROOT / "demo" / "ligatures.js").read_text(encoding="utf-8")
+    assert current == DEMO_HEADER + demo_js()

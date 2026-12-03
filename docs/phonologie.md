@@ -1,0 +1,135 @@
+# Phonologie et règles de contexte
+
+> Ce document décrit **pourquoi** et **quand** les ligatures se forment. La
+> liste des graphèmes et les instructions de construction sont dans le
+> [README](../README.md).
+
+## Le principe appliqué
+
+Un graphème ne se lie que s'il note **un seul son**. `an` dans `grand` note
+/ɑ̃/ : il se lie. `an` dans `anne`, `animal`, `banane` note /a.n/ : il ne se
+lie pas. La police ne connaît pas la prononciation ; elle approxime le contexte
+avec les lettres voisines. Trois règles suffisent pour l'essentiel du français.
+
+## 1. Les nasales devant voyelle
+
+Une voyelle suivie de `n` ou `m` n'est nasale que si la consonne **ferme la
+syllabe**. Devant une voyelle, la consonne appartient à la syllabe suivante :
+
+| Séquence | Prononciation | Ligature ? |
+|---|---|---|
+| `grand` | /ɡʁɑ̃/ | oui |
+| `grande` | /ɡʁɑ̃d/ | oui |
+| `animal` | /a.ni.mal/ | non |
+| `banane` | /ba.nan/ | non |
+| `une` | /yn/ | non |
+| `vinyle` | /vi.nil/ | non |
+
+Règle compilée : dans `[voyelle] n [voyelle n m]`, le `n` devient
+`n.nonnasal`, un doublon qui ne déclenche pas la ligature.
+
+## 2. Les nasales devant `n` ou `m`
+
+Deux consonnes identiques séparent la syllabe : `anne`, `année`, `bonne`,
+`femme`, `pomme`. Le `n`/`m` est alors en position d'attaque, pas de coda.
+
+```
+bonne  → b o n.nonnasal n e     (pas de on.liga)
+femme  → f e m.nonnasal m e     (pas de em.liga)
+```
+
+## 3. Les nasales en `m`
+
+Le `m` ne note une nasalisation que devant `p` ou `b` (`champ`, `temps`,
+`ombre`, `important`, `humble`) ou en fin de mot (`faim`, `parfum`, `nom`).
+Devant toute autre lettre, il est consonantique :
+
+```
+ami     → a m.nonnasal i        (pas de am.liga)
+image   → i m.nonnasal a g e    (pas de im.liga)
+automne → ... o m.nonnasal n e  (pas de om.liga)
+```
+
+Règle compilée : dans `[voyelle] m [lettre ≠ p, b]`, le `m` devient
+`m.nonnasal`. La classe exclut l'espace et la ponctuation, pour que `faim` et
+`parfum` se lient en fin de mot.
+
+## 4. La liaison
+
+Un `n` final devant une voyelle de liaison est prononcé : `bon ami`
+/bɔ.n‿a.mi/, `un ami`, `en avant`. La ligature doit donc être bloquée :
+
+```
+bon ami  → b o n.nonnasal space a m.nonnasal i
+bon jour → b o_n.liga space j ou.liga r
+```
+
+Règle compilée : dans `[voyelle] n space [voyelle]`, le `n` devient
+`n.nonnasal`.
+
+## Ce que le contexte ne peut pas savoir
+
+La police ne dispose que des glyphes voisins. Tout ce qui demande une
+information de mot, de morphème ou de langue lui échappe.
+
+| Mot | Attendu | Rendu | Cause |
+|---|---|---|---|
+| `comte` | /kɔ̃t/, lier `om` | non lié | `m` devant `t`, traité comme consonantique |
+| `bonheur` | /bɔ.nœʁ/, ne pas lier | lié | `n` devant `h`, traité comme coda |
+| `enivrer` | /ɑ̃.ni.vʁe/, lier `en` | non lié | `en` initial devant voyelle |
+| `chrétien` | /kʁe.tjɛ̃/, `ch` dur | `ch` lié | pas de règle sur les mots grecs |
+| `chœur` | /kœʁ/, `ch` dur | `ch` lié | idem |
+| `technique` | /tɛk.nik/, `ch` dur | `ch` lié | idem |
+| `stagner` | /sta.ɲe/ ou /staɡ.ne/, `gn` | `gn` lié | pas de règle sur `g`+`n` |
+| `PHARE` | majuscules | non lié | la table ne couvre que les bas de casse |
+
+Ces cas sont documentés plutôt que corrigés : une correction demanderait un
+dictionnaire, et changerait la nature du projet.
+
+## Pourquoi des doublons de glyphes
+
+La solution naturelle serait une règle `ignore sub` dans le code FEA. Dans
+feaLib, `ignore sub` compile en une `ChainContextSubst` **sans substitution** :
+la lookup ne bloque rien, puisqu'OpenType applique les lookups dans l'ordre et
+qu'une contextuelle vide est un no-op. Le blocage est donc obtenu autrement :
+
+1. une lookup `BLOCK_NASAL` substitue `n` → `n.nonnasal` et `m` →
+   `m.nonnasal` dans les contextes ci-dessus ;
+2. la lookup `LIGATURES` cherche ensuite les séquences ; `n.nonnasal` n'est
+   pas `n`, la ligature échoue.
+
+Les deux lookups vivent dans la **même** fonction `liga`, dans cet ordre. Si
+`liga` est désactivée, les doublons ne sont pas substitués et le texte
+s'affiche avec les lettres d'origine.
+
+Le coût : les mots bloqués utilisent `n.nonnasal` / `m.nonnasal` au lieu de
+`n` / `m`. Le dessin est identique, mais le crénage de ces glyphes n'est pas
+celui d'Inter. C'est invisible à l'œil sur du texte latin.
+
+## Dessin des ligatures
+
+Chaque ligature est un glyphe **composite** : les lettres de base sont posées
+avec un recouvrement de 45 unités (deux lettres) ou 40 (trois lettres), sur
+2048 unités/em. Ce choix a été calibré en rasterisant chaque ligature et en
+comptant ses composantes connexes et ses contre-formes :
+
+- toutes les ligatures sont soudées en un seul bloc (le point du `i` reste
+  détaché, comme dans la lettre) ;
+- les contre-formes fermées du `a`, du `o`, du `p`, du `q`, du `g` et du `œ`
+  sont conservées à 100 % de leur surface ;
+- les apertures du `e`, du `c` et du `œ` se ferment au contact de la hampe
+  suivante (`en`, `em`, `eu`, `œu`, `ch`). C'est le prix de la soudure, et le
+  signe distinctif de la fonte.
+
+## Ajouter un graphème
+
+1. Ajouter une entrée dans `LIGATURES` (`src/ligfr/table.py`) avec sa séquence
+   de glyphes, son son API et un exemple.
+2. Vérifier que la police de base contient les glyphes de la séquence.
+3. Relancer `python tools/build.py` puis `pytest`.
+4. Contrôler le rendu : la ligature doit être soudée, plus étroite que la
+   séquence nue, et ne pas fermer une contre-forme utile.
+5. Mettre à jour le README et, si le contexte change, ce document.
+
+Les séquences plus longues sont compilées d'abord, et HarfBuzz choisit la plus
+longue au rendu : `ain` avant `ai`, `eau` avant `au`.
