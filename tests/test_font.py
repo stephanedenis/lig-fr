@@ -201,8 +201,11 @@ def test_kerning_is_preserved(font: TTFont) -> None:
 def test_demo_assets_exist() -> None:
     for relative in (
         "index.html",
+        "test.html",
         "demo/style.css",
+        "demo/test.css",
         "demo/app.js",
+        "demo/test.js",
         "demo/ligatures.js",
         "dist/LigFR-Regular.woff2",
         "dist/LigFR-Regular.ttf",

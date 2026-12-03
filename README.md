@@ -14,6 +14,8 @@ c'est la graphie qui se resserre, pas le texte qui change.
 
 > **Démo :** <https://stephanedenis.github.io/lig-fr/> — bascule des ligatures,
 > spécimen modifiable, table des graphèmes.
+> **Tests navigateur :** <https://stephanedenis.github.io/lig-fr/test.html> —
+> vérification des 25 ligatures et des blocages, mesurés dans votre navigateur.
 
 ## Le principe
 
@@ -131,6 +133,20 @@ Les règles de contexte et leurs exceptions sont détaillées dans
   voyelle) ne sont pas liés ou le sont à tort.
 - **Ce n'est pas une police de labeur.** C'est une police d'affichage et
   d'expérimentation typographique ; pour lire longtemps, coupez `liga`.
+
+## Tester dans le navigateur
+
+[`test.html`](test.html) vérifie la police **à l'exécution**, sans outil :
+
+1. il attend `document.fonts.load` puis `document.fonts.check` ;
+2. pour chaque mot, il mesure la largeur du texte avec `font-feature-settings:
+   "liga" 1` et avec `"liga" 0` ;
+3. une ligature doit réduire la largeur d'au moins 3 %, un blocage doit la
+   laisser stable à 2 % près.
+
+La page affiche un tableau par catégorie, un score, un comparateur libre et un
+bouton « copier le rapport » (utile pour un rapport de bug). Elle est publiée
+avec le reste du site à l'adresse ci-dessus.
 
 ## Construire et tester
 

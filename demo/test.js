@@ -1,0 +1,248 @@
+(() => {
+  "use strict";
+
+  const MEASURE_PX = 64;
+  const POSITIVE_MIN_DROP = 0.03;
+  const NEGATIVE_MAX_DELTA = 0.02;
+
+  // Mots qui contiennent une séquence trompeuse : la largeur ne doit pas bouger.
+  const NEGATIVE = [
+    ["anne", "an devant n"],
+    ["année", "an devant n"],
+    ["animal", "an devant voyelle"],
+    ["banane", "an devant voyelle"],
+    ["bonne", "on devant n"],
+    ["pomme", "om devant m"],
+    ["une", "un devant voyelle"],
+    ["vinyle", "in devant y"],
+    ["femme", "em devant m"],
+    ["ami", "am devant voyelle"],
+    ["bon ami", "liaison : le n est prononcé"],
+    ["PHARE", "majuscules non traitées"],
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    status: $("status"),
+    statusDot: $("status-dot"),
+    statusText: $("status-text"),
+    scorePos: $("score-pos"),
+    scoreNeg: $("score-neg"),
+    run: $("run"),
+    copy: $("copy"),
+    tbodyPos: $("tbody-pos"),
+    tbodyNeg: $("tbody-neg"),
+    probe: $("probe"),
+    probeOn: $("probe-on"),
+    probeOff: $("probe-off"),
+    probeResult: $("probe-result"),
+    detailFamily: $("detail-family"),
+    detailCheck: $("detail-check"),
+    detailUa: $("detail-ua"),
+  };
+
+  let available = false;
+  let report = [];
+  let lastSummary = { pos: "—", neg: "—" };
+  let probeTimer = 0;
+
+  const measure = (text, liga) => {
+    const span = document.createElement("span");
+    span.className = "measure";
+    span.style.fontFeatureSettings = `"liga" ${liga ? 1 : 0}`;
+    span.textContent = text;
+    document.body.append(span);
+    const width = span.getBoundingClientRect().width;
+    span.remove();
+    return width;
+  };
+
+  const drop = (on, off) => (off > 0 ? (off - on) / off : 0);
+  const fmtPct = (value) =>
+    `${value >= 0 ? "+" : ""}${(value * 100).toFixed(1)} %`;
+  const fmtPx = (value) => `${value.toFixed(1)} px`;
+
+  const cell = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  const badge = (ok) => cell("span", `badge ${ok ? "pass" : "fail"}`, ok ? "OK" : "ÉCHEC");
+
+  const setStatus = (kind, text) => {
+    els.statusDot.className = `dot ${kind}`;
+    els.statusText.textContent = text;
+  };
+
+  const addRow = (tbody, cells, ok) => {
+    const row = document.createElement("tr");
+    for (const [tag, className, text] of cells) {
+      row.append(cell(tag, className, text));
+    }
+    const state = cell("td", "", undefined);
+    state.append(badge(ok));
+    row.append(state);
+    tbody.append(row);
+  };
+
+  const positiveCases = () =>
+    Array.isArray(window.LIGATURES) ? window.LIGATURES : [];
+
+  async function run() {
+    els.run.disabled = true;
+    setStatus("loading", "Chargement de la police…");
+    els.tbodyPos.replaceChildren();
+    els.tbodyNeg.replaceChildren();
+    report = [];
+
+    if (!document.fonts || typeof document.fonts.load !== "function") {
+      setStatus("error", "Ce navigateur n'expose pas l'API FontFaceSet : test impossible.");
+      els.scorePos.textContent = "—";
+      els.scoreNeg.textContent = "—";
+      els.run.disabled = false;
+      return;
+    }
+
+    try {
+      await document.fonts.load(`${MEASURE_PX}px "Lig-FR"`);
+    } catch (_) {
+      /* le test ci-dessous dira si la police est disponible */
+    }
+    await document.fonts.ready;
+    available = document.fonts.check(`${MEASURE_PX}px "Lig-FR"`);
+
+    const positives = positiveCases();
+    let posPass = 0;
+    for (const lig of positives) {
+      const on = measure(lig.example, true);
+      const off = measure(lig.example, false);
+      const delta = drop(on, off);
+      const ok = available && delta >= POSITIVE_MIN_DROP;
+      if (ok) posPass += 1;
+      addRow(
+        els.tbodyPos,
+        [
+          ["td", "grapheme", lig.grapheme],
+          ["td", "word", lig.example],
+          ["td", "sound", lig.sound],
+          ["td", "measure-line", `${fmtPx(on)} / ${fmtPx(off)}`],
+          ["td", "measure-line", fmtPct(delta)],
+        ],
+        ok,
+      );
+      report.push(`${ok ? "OK   " : "ÉCHEC"} ligature ${lig.grapheme} — ${lig.example} : ${fmtPct(delta)}`);
+    }
+
+    let negPass = 0;
+    for (const [word, reason] of NEGATIVE) {
+      const on = measure(word, true);
+      const off = measure(word, false);
+      const delta = drop(on, off);
+      const ok = available && Math.abs(delta) <= NEGATIVE_MAX_DELTA;
+      if (ok) negPass += 1;
+      addRow(
+        els.tbodyNeg,
+        [
+          ["td", "word", word],
+          ["td", "", reason],
+          ["td", "measure-line", `${fmtPx(on)} / ${fmtPx(off)}`],
+          ["td", "measure-line", fmtPct(delta)],
+        ],
+        ok,
+      );
+      report.push(`${ok ? "OK   " : "ÉCHEC"} blocage ${word} : ${fmtPct(delta)}`);
+    }
+
+    lastSummary = {
+      pos: `${posPass}/${positives.length}`,
+      neg: `${negPass}/${NEGATIVE.length}`,
+    };
+    els.scorePos.textContent = lastSummary.pos;
+    els.scoreNeg.textContent = lastSummary.neg;
+
+    if (available) {
+      const allOk = posPass === positives.length && negPass === NEGATIVE.length;
+      const failures =
+        positives.length - posPass + (NEGATIVE.length - negPass);
+      setStatus(
+        allOk ? "ok" : "error",
+        allOk
+          ? `Police chargée : ${lastSummary.pos} ligatures, ${lastSummary.neg} blocages.`
+          : `Police chargée, mais ${failures} test${failures > 1 ? "s" : ""} échoue${failures > 1 ? "nt" : ""}.`,
+      );
+    } else {
+      setStatus(
+        "error",
+        "Police non chargée — vérifiez que dist/LigFR-Regular.woff2 est servi par le même site.",
+      );
+    }
+
+    els.detailFamily.textContent = getComputedStyle(els.probeOn).fontFamily;
+    els.detailCheck.textContent = available
+      ? "oui — document.fonts.check(« Lig-FR »)"
+      : "non — la famille de repli est utilisée";
+    els.detailUa.textContent = navigator.userAgent;
+
+    els.run.disabled = false;
+    updateProbe();
+  }
+
+  function updateProbe() {
+    const text = els.probe.value || " ";
+    els.probeOn.textContent = text;
+    els.probeOff.textContent = text;
+    if (!document.fonts) return;
+    const on = measure(text, true);
+    const off = measure(text, false);
+    const delta = drop(on, off);
+    if (!available) {
+      els.probeResult.textContent = "Police non chargée : le comparateur affiche la famille de repli.";
+    } else if (Math.abs(delta) < 0.005) {
+      els.probeResult.textContent =
+        `Largeur identique (${fmtPx(off)}) : aucune ligature détectée dans ce texte.`;
+    } else {
+      els.probeResult.textContent =
+        `Écart de largeur : ${fmtPct(delta)} (${fmtPx(on)} avec ligatures, ${fmtPx(off)} sans).`;
+    }
+  }
+
+  async function copyReport() {
+    const lines = [
+      "Lig-FR — rapport de test navigateur",
+      `Date : ${new Date().toISOString()}`,
+      `Police chargée : ${available ? "oui" : "non"}`,
+      `Ligatures : ${lastSummary.pos}`,
+      `Blocages : ${lastSummary.neg}`,
+      `Navigateur : ${navigator.userAgent}`,
+      "",
+      ...report,
+    ].join("\n");
+    const original = els.copy.textContent;
+    try {
+      await navigator.clipboard.writeText(lines);
+      els.copy.textContent = "Copié";
+    } catch (_) {
+      els.copy.textContent = "Copie impossible";
+    }
+    window.setTimeout(() => {
+      els.copy.textContent = original;
+    }, 1800);
+  }
+
+  els.run.addEventListener("click", run);
+  els.copy.addEventListener("click", copyReport);
+  els.probe.addEventListener("input", () => {
+    window.clearTimeout(probeTimer);
+    probeTimer = window.setTimeout(updateProbe, 120);
+  });
+
+  if (!Array.isArray(window.LIGATURES)) {
+    setStatus("error", "demo/ligatures.js n'a pas chargé : la table des graphèmes est absente.");
+    els.run.disabled = false;
+    return;
+  }
+
+  run();
+})();

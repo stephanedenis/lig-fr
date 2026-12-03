@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tests navigateur — Lig-FR</title>
+  <meta name="description" content="Vérification dans le navigateur des ligatures et des blocages contextuels de la police Lig-FR.">
+  <link rel="stylesheet" href="demo/style.css">
+  <link rel="stylesheet" href="demo/test.css">
+  <script src="demo/ligatures.js" defer></script>
+  <script src="demo/test.js" defer></script>
+</head>
+<body class="liga-on test-page">
+  <header class="hero test-hero">
+    <p class="eyebrow"><a href="index.html">← Lig-FR</a> · vérification</p>
+    <h1 class="test-title">Tests navigateur</h1>
+    <p class="lede">
+      Cette page vérifie que la police se charge et que chaque ligature se forme
+      <em>dans votre navigateur</em>. La méthode : mesurer la largeur du même mot
+      avec <code class="mono">"liga" 1</code> et <code class="mono">"liga" 0</code>.
+      Une ligature réduit la largeur ; un blocage doit laisser la largeur intacte.
+    </p>
+    <div class="status-card" id="status" aria-live="polite">
+      <span class="dot loading" id="status-dot"></span>
+      <span id="status-text">Chargement de la police…</span>
+    </div>
+  </header>
+
+  <main class="test-main">
+    <section class="scores" aria-label="Résumé des tests">
+      <div class="score">
+        <strong id="score-pos">—</strong>
+        <span>ligatures actives</span>
+      </div>
+      <div class="score">
+        <strong id="score-neg">—</strong>
+        <span>blocages respectés</span>
+      </div>
+      <div class="score score-action">
+        <button id="run" class="button" type="button">Relancer</button>
+        <button id="copy" class="button button-ghost" type="button">Copier le rapport</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>1. Les vingt-cinq ligatures</h2>
+      <p class="section-lede">
+        Chaque mot contient le graphème. La ligature est considérée active si le
+        mot perd au moins 3&nbsp;% de largeur quand <code class="mono">liga</code>
+        passe de 0 à 1.
+      </p>
+      <div class="table-wrap">
+        <table class="test-table">
+          <thead>
+            <tr>
+              <th scope="col">Graphème</th>
+              <th scope="col">Mot</th>
+              <th scope="col">Son</th>
+              <th scope="col">Largeur 1 / 0</th>
+              <th scope="col">Écart</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-pos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Les blocages attendus</h2>
+      <p class="section-lede">
+        Ces mots contiennent une séquence qui <em>ressemble</em> à un graphème
+        mais n'en est pas un. L'écart doit rester sous 2&nbsp;% : la largeur ne
+        doit pas bouger.
+      </p>
+      <div class="table-wrap">
+        <table class="test-table">
+          <thead>
+            <tr>
+              <th scope="col">Mot</th>
+              <th scope="col">Pourquoi</th>
+              <th scope="col">Largeur 1 / 0</th>
+              <th scope="col">Écart</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-neg"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Comparateur</h2>
+      <p class="section-lede">
+        Tapez un mot ou une phrase : les deux rendus sont affichés et mesurés en
+        direct.
+      </p>
+      <label class="probe-label" for="probe">Texte à tester</label>
+      <input
+        id="probe"
+        class="probe-input"
+        type="text"
+        value="Le chat de la voisine dort sur le toit."
+        autocomplete="off"
+        spellcheck="false">
+      <div class="probe-grid">
+        <div class="probe-card">
+          <h3>Ligatures activées</h3>
+          <p class="probe liga-on" id="probe-on"></p>
+        </div>
+        <div class="probe-card">
+          <h3>Ligatures désactivées</h3>
+          <p class="probe liga-off" id="probe-off"></p>
+        </div>
+      </div>
+      <p class="probe-result" id="probe-result" aria-live="polite">—</p>
+    </section>
+
+    <section>
+      <h2>4. Détails</h2>
+      <dl class="details">
+        <dt>Famille mesurée</dt>
+        <dd id="detail-family">—</dd>
+        <dt>Disponibilité</dt>
+        <dd id="detail-check">—</dd>
+        <dt>Méthode</dt>
+        <dd>64 px, <code class="mono">font-feature-settings</code> «&nbsp;liga&nbsp;» 1 / 0</dd>
+        <dt>Navigateur</dt>
+        <dd id="detail-ua" class="ua">—</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      <strong>Lig-FR</strong> — page de test. <a href="index.html">Retour à la démo</a> ·
+      <a href="https://github.com/stephanedenis/lig-fr">Code source</a>.
+    </p>
+  </footer>
+</body>
+</html>

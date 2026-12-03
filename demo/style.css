@@ -120,6 +120,11 @@ a { color: var(--accent); text-underline-offset: 3px; }
 
 .range input { accent-color: var(--accent); width: 13rem; }
 
+.test-link {
+  margin: 1.2rem 0 0;
+  font-size: 0.92rem;
+}
+
 main {
   max-width: var(--max);
   margin: 0 auto;
