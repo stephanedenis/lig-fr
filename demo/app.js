@@ -8,8 +8,10 @@
   const size = document.getElementById("size");
   const sizeValue = document.getElementById("size-value");
   const specimen = document.getElementById("sample");
+  const family = document.getElementById("family");
 
   const apply = () => {
+    body.classList.toggle("pile", family.value === "pile");
     const liga = toggle.checked ? 1 : 0;
     const clig = gemination.checked ? 1 : 0;
     const calt = silent.checked ? 1 : 0;
@@ -28,6 +30,7 @@
           on: toggle.checked,
           gem: gemination.checked,
           silent: silent.checked,
+          family: family.value,
           size: size.value,
         }),
       );
@@ -42,6 +45,7 @@
       toggle.checked = saved.on !== false;
       gemination.checked = saved.gem !== false;
       silent.checked = saved.silent !== false;
+      family.value = saved.family === "pile" ? "pile" : "fused";
       size.value = saved.size || size.value;
     }
   } catch (_) {
@@ -51,7 +55,13 @@
   toggle.addEventListener("change", apply);
   gemination.addEventListener("change", apply);
   silent.addEventListener("change", apply);
+  family.addEventListener("change", apply);
   size.addEventListener("input", apply);
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("fonte") === "pile") {
+    family.value = "pile";
+  }
+
   apply();
 
   const tbody = document.getElementById("ligatures");

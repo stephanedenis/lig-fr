@@ -7,9 +7,10 @@
 [![police](https://img.shields.io/badge/police-SIL%20OFL%201.1-blue)](OFL.txt)
 [![code](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-Lig-FR est une **police web française à ligatures**. Vingt-cinq graphèmes qui
-notent un son simple — `ph`, `eau`, `an`, `en`, `eu`, `in`… — sont soudés en un
-seul signe par la fonction OpenType `liga`. Les lettres restent reconnaissables :
+Lig-FR est une **police web française à ligatures**, en deux fontes. Vingt-cinq
+graphèmes qui notent un son simple — `ph`, `eau`, `an`, `en`, `eu`, `in`… —
+sont traités par la fonction OpenType `liga` : soudés dans **Lig-FR**, empilés
+verticalement dans **Lig-FR Pile**. Les lettres restent reconnaissables :
 c'est la graphie qui se resserre, pas le texte qui change.
 
 > **Démo :** <https://stephanedenis.github.io/lig-fr/> — bascule des ligatures,
@@ -28,6 +29,19 @@ Cette version 0.1 réalise le principe par **ligature graphique** : les lettres
 sont composées et soudées, elles ne sont pas remplacées par une transcription
 API. La table ci-dessous donne néanmoins le son visé, parce que c'est lui qui
 décide quelles séquences se lient — et lesquelles ne se lient pas.
+
+## Deux fontes
+
+| Fonte | Ligature | Pour qui |
+|---|---|---|
+| **Lig-FR** | lettres soudées : hampes superposées, contours fusionnés | lecture courante |
+| **Lig-FR Pile** | lettres empilées verticalement, réduites à 72 %, la dernière sur la ligne de base | apprentissage : chaque lettre reste distincte |
+
+La fonte Pile garde la même table, les mêmes fonctions `clig`, `calt` et `liga`,
+et les mêmes règles contextuelles. Seul le dessin des 25 ligatures change :
+`ph` devient un `p` au-dessus d'un `h`, `eau` un `e`, un `a` et un `u`
+empilés. L'ascendante du fichier est portée à 2900 unités pour que les piles
+tiennent dans la ligne ; prévoir `line-height: 1.7` à `1.9`.
 
 ## Les vingt-cinq ligatures
 
@@ -116,9 +130,23 @@ la coupe.
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Lig-FR Pile";
+  src: url("dist/LigFRPile-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 .texte {
   font-family: "Lig-FR", system-ui, sans-serif;
   font-feature-settings: "liga" 1, "clig" 1;
+}
+
+/* Pour un apprenant : les lettres restent visibles, empilées */
+.apprentissage {
+  font-family: "Lig-FR Pile", system-ui, sans-serif;
+  font-feature-settings: "liga" 1, "clig" 1;
+  line-height: 1.8;
 }
 
 /* Pour lire sans ligatures, sans doublage ni exposants */
@@ -127,9 +155,10 @@ la coupe.
 }
 ```
 
-Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` (42 Kio) et
-`LigFR-Regular.ttf` (119 Kio). La police est sous-ensemble au latin, aux accents
-français et à la ponctuation utile.
+Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` et
+`LigFRPile-Regular.woff2` (42 Kio chacun), avec leurs `.ttf` (119 Kio). Les deux
+fontes sont sous-ensembles au latin, aux accents français et à la ponctuation
+utile.
 
 Les ligatures sont une substitution de rendu. Le texte sélectionné, copié,
 indexé ou lu par un lecteur d'écran reste `phare`, `beau`, `enfant` — jamais une
@@ -174,6 +203,16 @@ lettre.
    son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
    sont traités, chaque ligature est plus étroite que la séquence nue.
 
+### La fonte Pile
+
+La seconde famille remplace la soudure par une **pile verticale** : les lettres
+sont réduites à 72 %, empilées de haut en bas (première lettre en haut, dernière
+posée sur la ligne de base), avec un écart de 40 unités. L'avance d'un glyphe
+empilé est la largeur de sa plus large lettre : `an` est donc beaucoup plus
+étroit que dans la fonte soudée, mais monte sur près d'une ligne et demie. Le
+fichier Pile a une ascendante de 2900 unités pour que les piles de trois
+lettres (`eau`, `ain`, `ein`, `aim`) tiennent dans la ligne.
+
 ## Limites assumées
 
 - **C'est une ligature graphique, pas une transcription phonétique.** Les
@@ -199,6 +238,9 @@ lettre.
 - **Quelques cas morphologiques échappent au contexte.** `comte` (le `m` devant
   `t`), `bonheur` (le `n` devant `h`), `enivrer` (le `en` initial devant
   voyelle) ne sont pas liés ou le sont à tort.
+- **La fonte Pile est une fonte d'apprentissage.** Les lettres y sont à 72 %,
+  les piles montent haut : prévoir un interlignage de 1,7 à 1,9. Elle sert à
+  voir l'écriture source, pas à composer un long texte.
 - **Ce n'est pas une police de labeur.** C'est une police d'affichage et
   d'expérimentation typographique ; pour lire longtemps, coupez `liga`.
 
@@ -214,7 +256,9 @@ lettre.
 4. les lettres muettes se mesurent avec `"calt" 1` / `"calt" 0`, sur un mot
    suivi d'une espace (la règle a besoin d'un caractère après la lettre).
 
-La page couvre 25 ligatures, 12 blocages, 13 doublages et 10 lettres muettes.
+La page couvre 25 ligatures, 12 blocages, 13 doublages et 10 lettres muettes,
+**pour les deux fontes** : un sélecteur permet de passer de Lig-FR à Lig-FR
+Pile, et les mêmes scores doivent tenir.
 
 La page affiche un tableau par catégorie, un score, un comparateur libre et un
 bouton « copier le rapport » (utile pour un rapport de bug). Elle est publiée
@@ -248,6 +292,7 @@ stratégies de soudure, même police.
 
 ```
 assets/          Inter variable + licence OFL
+dist/            LigFR-Regular.* et LigFRPile-Regular.*
 src/ligfr/
   table.py       la table des 25 graphèmes et des sons
   geometry.py    hampes, profils de bord, union des contours

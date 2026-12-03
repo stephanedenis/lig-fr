@@ -87,6 +87,12 @@ GEMINATION_DOT_DIAMETER = 200
 GEMINATION_DOT_SPACING = 300
 GEMINATION_GAP = 140
 
+# Fonte « Pile » : les lettres d'une ligature sont empilées verticalement,
+# réduites à 72 %, la dernière posée sur la ligne de base, la première en haut.
+STACK_SCALE = 0.72
+STACK_GAP = 40
+STACK_PADDING = 20
+
 # Lettres muettes passées en exposant par la fonction calt : e final, s, t, d,
 # x, p, z, c après n/r. La règle est heuristique (voir docs/phonologie.md).
 SILENT_LETTERS = "estdxpzc"

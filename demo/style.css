@@ -1,7 +1,16 @@
 @font-face {
   font-family: "Lig-FR";
-  src: url("../dist/LigFR-Regular.woff2?v=4") format("woff2"),
-       url("../dist/LigFR-Regular.ttf?v=4") format("truetype");
+  src: url("../dist/LigFR-Regular.woff2?v=5") format("woff2"),
+       url("../dist/LigFR-Regular.ttf?v=5") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lig-FR Pile";
+  src: url("../dist/LigFRPile-Regular.woff2?v=5") format("woff2"),
+       url("../dist/LigFRPile-Regular.ttf?v=5") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -22,6 +31,11 @@
   --liga: 1;
   --clig: 1;
   --calt: 1;
+  --family: "Lig-FR", Georgia, serif;
+}
+
+body.pile {
+  --family: "Lig-FR Pile", Georgia, serif;
 }
 
 * { box-sizing: border-box; }
@@ -143,7 +157,7 @@ main {
 }
 
 .specimen-text {
-  font-family: "Lig-FR", Georgia, serif;
+  font-family: var(--family);
   font-size: var(--size);
   font-feature-settings: "liga" var(--liga), "clig" var(--clig), "calt" var(--calt);
   line-height: 1.5;
@@ -216,7 +230,7 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: #fbf7ef; }
 
 .grapheme {
-  font-family: "Lig-FR", Georgia, serif;
+  font-family: var(--family);
   font-size: 1.9rem;
   line-height: 1;
   font-feature-settings: "liga" 1;
@@ -233,7 +247,7 @@ tbody tr:hover { background: #fbf7ef; }
 .example { color: var(--muted); }
 
 .rendered {
-  font-family: "Lig-FR", Georgia, serif;
+  font-family: var(--family);
   font-size: 1.35rem;
   font-feature-settings: "liga" 1;
   white-space: nowrap;
@@ -281,7 +295,20 @@ footer p {
   color: var(--muted);
 }
 
-/* Les bascules écrivent --liga et --clig sur :root (voir demo/app.js). */
+/* Les bascules écrivent --liga, --clig et --calt sur :root (voir app.js). */
+body.pile .specimen-text { line-height: 1.95; }
+body.pile .rendered { line-height: 1.5; }
+body.pile .grapheme { line-height: 1.3; }
+
+.select select {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
 
 @media (max-width: 640px) {
   .controls { gap: 0.9rem; }

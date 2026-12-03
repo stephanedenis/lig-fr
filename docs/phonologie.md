@@ -131,6 +131,25 @@ Le contrôle automatique compte les composantes connexes et les contre-formes :
 - la soudure peut fermer une aperture (`en`, `em`, `eu`, `œu`, `ch`) : la
   contre-forme fermée devient alors un creux supplémentaire.
 
+## La fonte Pile
+
+La seconde famille, `Lig-FR Pile`, ne soude pas les lettres : elle les **empile
+verticalement**. Le dessin est produit par `add_stacked_ligature_glyphs` :
+
+- échelle 72 %, écart vertical de 40 unités, padding horizontal de 20 ;
+- première lettre en haut, dernière posée sur la ligne de base ; l'ordre de
+  lecture reste celui de l'écriture (`p` au-dessus de `h`, `e` au-dessus de
+  `a` au-dessus de `u`) ;
+- largeur du glyphe = largeur de la plus large lettre (mise à l'échelle) plus
+  le padding : `an` est donc bien plus étroit que dans la fonte soudée ;
+- l'ascendante du fichier est portée à 2900 unités, la descendante à −500 et
+  l'interligne à 100, pour que les piles de trois lettres (`eau`, `ain`,
+  `ein`, `aim`, dont le `i` pointé monte haut) tiennent dans la ligne.
+
+Les fonctions `liga`, `clig` et `calt` sont identiques : seuls les glyphes
+`*.liga` changent. Les piles ne se chevauchent pas, il n'y a donc pas d'union
+booléenne à faire. Prévoir `line-height: 1.7` à `1.9` pour la composition.
+
 ## Le doublage des consonnes
 
 Une consonne doublée note un seul son : `nn` dans `bonne`, `mm` dans `femme`,

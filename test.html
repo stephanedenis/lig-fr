@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tests navigateur — Lig-FR</title>
   <meta name="description" content="Vérification dans le navigateur des ligatures et des blocages contextuels de la police Lig-FR.">
-  <link rel="stylesheet" href="demo/style.css?v=4">
-  <link rel="stylesheet" href="demo/test.css?v=4">
-  <script src="demo/ligatures.js?v=4" defer></script>
-  <script src="demo/test.js?v=4" defer></script>
+  <link rel="stylesheet" href="demo/style.css?v=5">
+  <link rel="stylesheet" href="demo/test.css?v=5">
+  <script src="demo/ligatures.js?v=5" defer></script>
+  <script src="demo/test.js?v=5" defer></script>
 </head>
 <body class="liga-on test-page">
   <header class="hero test-hero">
@@ -25,6 +25,15 @@
     <div class="status-card" id="status" aria-live="polite">
       <span class="dot loading" id="status-dot"></span>
       <span id="status-text">Chargement de la police…</span>
+    </div>
+    <div class="test-controls">
+      <label class="switch select">
+        <span>Fonte</span>
+        <select id="family">
+          <option value="fused">Lig-FR (soudée)</option>
+          <option value="pile">Lig-FR Pile (superposée)</option>
+        </select>
+      </label>
     </div>
   </header>
 

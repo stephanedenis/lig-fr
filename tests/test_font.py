@@ -13,7 +13,7 @@ import pytest
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
-from ligfr.build import DEMO_HEADER, build, demo_js
+from ligfr.build import DEMO_HEADER, VARIANTS, build, demo_js
 from ligfr.table import GEMINATION, LIGATURES, SILENT_LETTERS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +28,17 @@ def built(tmp_path_factory) -> dict[str, Path]:
 @pytest.fixture(scope="session")
 def font(built) -> TTFont:
     return TTFont(built["ttf"])
+
+
+@pytest.fixture(scope="session")
+def stacked(tmp_path_factory) -> dict[str, Path]:
+    out = tmp_path_factory.mktemp("ligfr-pile")
+    return build(out_dir=out, verbose=False, variant=VARIANTS[1])
+
+
+@pytest.fixture(scope="session")
+def stack_font(stacked) -> TTFont:
+    return TTFont(stacked["ttf"])
 
 
 class Shaper:
@@ -58,6 +69,11 @@ class Shaper:
 @pytest.fixture(scope="session")
 def shaper(built) -> Shaper:
     return Shaper(built["ttf"])
+
+
+@pytest.fixture(scope="session")
+def stack_shaper(stacked) -> Shaper:
+    return Shaper(stacked["ttf"])
 
 
 # ---------------------------------------------------------------------------
@@ -191,7 +207,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.4, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.5, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -303,6 +319,52 @@ def test_gemination_glyph_placement(font: TTFont) -> None:
 def test_single_consonant_is_untouched(shaper: Shaper) -> None:
     shaped = shaper.shape("animal")
     assert not any(name.endswith(".gem") for name in shaped)
+
+
+def test_stack_family_names(stack_font: TTFont) -> None:
+    assert stack_font["name"].getDebugName(1) == "Lig-FR Pile"
+    assert stack_font["name"].getDebugName(6) == "LigFRPile-Regular"
+
+
+def test_stack_metrics_fit_the_tallest_pile(stack_font: TTFont) -> None:
+    assert stack_font["hhea"].ascent == 2900
+    tallest = max(stack_font["glyf"][lig.glyph].yMax for lig in LIGATURES)
+    assert tallest <= stack_font["hhea"].ascent
+
+
+@pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
+def test_every_ligature_is_one_glyph_in_the_pile(stack_shaper: Shaper, lig) -> None:
+    assert stack_shaper.shape(lig.grapheme) == [lig.glyph]
+
+
+@pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
+def test_stack_is_taller_and_narrower(font: TTFont, stack_font: TTFont, lig) -> None:
+    fused = font["glyf"][lig.glyph]
+    piled = stack_font["glyf"][lig.glyph]
+    assert piled.yMax > fused.yMax
+    assert stack_font["hmtx"][lig.glyph][0] < font["hmtx"][lig.glyph][0]
+
+
+def test_stack_glyphs_are_simple(stack_font: TTFont) -> None:
+    for lig in LIGATURES:
+        glyph = stack_font["glyf"][lig.glyph]
+        assert glyph.numberOfContours > 0
+        assert not getattr(glyph, "components", [])
+
+
+def test_stack_shaping(stack_shaper: Shaper) -> None:
+    assert stack_shaper.shape("phare") == ["ph.liga", "a", "r", "e"]
+    assert stack_shaper.shape("pain") == ["p", "ain.liga"]
+    assert stack_shaper.shape("bonne ") == ["b", "o", "n.gem", "e.sup", "space"]
+    assert stack_shaper.shape("chat ") == ["ch.liga", "a", "t.sup", "space"]
+    assert stack_shaper.shape("maisons ") == [
+        "m",
+        "ai.liga",
+        "s",
+        "on.liga",
+        "s.sup",
+        "space",
+    ]
 
 
 def test_kerning_is_preserved(font: TTFont) -> None:

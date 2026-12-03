@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lig-FR — un symbole, un son</title>
   <meta name="description" content="Lig-FR, police web française à ligatures : ph, eau, an, en, eu, in… chaque son simple en un seul symbole.">
-  <link rel="stylesheet" href="demo/style.css?v=4">
-  <script src="demo/ligatures.js?v=4" defer></script>
-  <script src="demo/app.js?v=4" defer></script>
+  <link rel="stylesheet" href="demo/style.css?v=5">
+  <script src="demo/ligatures.js?v=5" defer></script>
+  <script src="demo/app.js?v=5" defer></script>
 </head>
 <body class="liga-on">
   <header class="hero">
@@ -35,6 +35,13 @@
       <label class="switch" title="Lettres muettes finales en exposant (calt)">
         <input type="checkbox" id="silent" checked>
         <span>Muettes</span>
+      </label>
+      <label class="switch select">
+        <span>Fonte</span>
+        <select id="family">
+          <option value="fused">Soudée</option>
+          <option value="pile">Pile</option>
+        </select>
       </label>
       <label class="range">
         <span>Corps <output id="size-value">28</output> px</span>
@@ -127,6 +134,10 @@
           est heuristique : <em>sens</em>, <em>net</em>, <em>donc</em>,
           <em>cap</em>, <em>index</em> sont des exceptions. La bascule
           «&nbsp;Muettes&nbsp;» coupe <span class="mono">calt</span>.</li>
+        <li><strong>Deux fontes.</strong> «&nbsp;Soudée&nbsp;» fusionne les
+          lettres ; «&nbsp;Pile&nbsp;» les empile verticalement, la dernière sur
+          la ligne de base, pour qu'un apprenant voie encore le
+          <span class="mono">p</span> au-dessus du <span class="mono">h</span>.</li>
         <li><strong>Les majuscules ne sont pas traitées.</strong> La table ne
           couvre que les bas de casse.</li>
       </ul>
@@ -135,7 +146,7 @@
 
   <footer>
     <p>
-      <strong>Lig-FR</strong> 0.4 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
+      <strong>Lig-FR</strong> 0.5 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
       (SIL OFL 1.1). Le code du projet est sous licence MIT.
       <a href="https://github.com/stephanedenis/lig-fr">Code source</a>.
     </p>

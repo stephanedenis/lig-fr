@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -45,6 +46,9 @@ from .table import (
     LIGATURES,
     OVERLAP,
     SILENT_LETTERS,
+    STACK_GAP,
+    STACK_PADDING,
+    STACK_SCALE,
     sorted_for_feature,
     uses_stem_join,
 )
@@ -53,10 +57,28 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
 DIST = ROOT / "dist"
 
-FAMILY = "Lig-FR"
 STYLE = "Regular"
-VERSION = "0.400"
-PS_NAME = "LigFR-Regular"
+VERSION = "0.500"
+
+#: Métriques verticales de la fonte Pile : la pile la plus haute (trois lettres
+#: dont un i pointé) monte à ~2818 unités ; l'ascendante est fixée à 2900.
+STACK_ASCENDER = 2900
+STACK_DESCENDER = -500
+STACK_LINE_GAP = 100
+
+
+@dataclass(frozen=True, slots=True)
+class Variant:
+    key: str
+    family: str
+    ps_name: str
+    stack: bool = False
+
+
+VARIANTS = (
+    Variant("fused", "Lig-FR", "LigFR-Regular"),
+    Variant("stack", "Lig-FR Pile", "LigFRPile-Regular", stack=True),
+)
 
 #: Glyphes considérés comme des voyelles pour le blocage des nasales.
 #: (Noms de glyphes : le lexer FEA n'accepte pas les caractères accentués.)
@@ -137,7 +159,7 @@ def _instantiate(base: Path) -> TTFont:
     return font
 
 
-def rename(font: TTFont) -> None:
+def rename(font: TTFont, variant: Variant) -> None:
     """Donne à la police sa propre identité, sans effacer l'origine OFL."""
     name = font["name"]
     drop = {1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 25}
@@ -152,19 +174,19 @@ def rename(font: TTFont) -> None:
     )
     records = {
         0: copyright_notice,
-        1: FAMILY,
+        1: variant.family,
         2: STYLE,
-        3: f"{VERSION};LIGF;{PS_NAME}",
-        4: f"{FAMILY} {STYLE}",
+        3: f"{VERSION};LIGF;{variant.ps_name}",
+        4: f"{variant.family} {STYLE}",
         5: f"Version {VERSION}",
-        6: PS_NAME,
+        6: variant.ps_name,
         13: (
             "This Font Software is licensed under the SIL Open Font License, "
             "Version 1.1. This license is available with a FAQ at "
             "https://openfontlicense.org"
         ),
         14: "https://openfontlicense.org",
-        16: FAMILY,
+        16: variant.family,
         17: STYLE,
     }
     for name_id, value in records.items():
@@ -195,8 +217,11 @@ def _add_composite(font: TTFont, name: str, parts: list[tuple[str, int]]) -> Non
     font["hmtx"][name] = (font["hmtx"][parts[-1][0]][0] + parts[-1][1], glyph.xMin)
 
 
-def add_ligature_glyphs(font: TTFont) -> None:
-    """Compose les ligatures : hampes superposées, contours fusionnés."""
+def add_ligature_glyphs(font: TTFont, stack: bool = False) -> None:
+    """Compose les ligatures : soudées, ou empilées pour la fonte Pile."""
+    if stack:
+        add_stacked_ligature_glyphs(font)
+        return
     glyf = font["glyf"]
     hmtx = font["hmtx"]
     glyph_set = font.getGlyphSet()
@@ -224,6 +249,62 @@ def add_ligature_glyphs(font: TTFont) -> None:
             offsets[-1] + hmtx[lig.sequence[-1]][0],
             glyph.xMin,
         )
+
+
+def _stack_offsets(sequence: tuple[str, ...], glyf, scale: float, gap: int) -> list[float]:
+    """Lignes de base des lettres, de haut en bas, la dernière sur la base."""
+    baselines = [0.0] * len(sequence)
+    for index in range(len(sequence) - 2, -1, -1):
+        below = index + 1
+        below_top = baselines[below] + scale * glyf[sequence[below]].yMax
+        baselines[index] = below_top + gap - scale * glyf[sequence[index]].yMin
+    return baselines
+
+
+def add_stacked_ligature_glyphs(font: TTFont) -> None:
+    """Empile les lettres d'une ligature au lieu de les souder."""
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    glyph_set = font.getGlyphSet()
+    for lig in LIGATURES:
+        widths = [STACK_SCALE * hmtx[name][0] for name in lig.sequence]
+        advance = round(max(widths) + 2 * STACK_PADDING)
+        baselines = _stack_offsets(lig.sequence, glyf, STACK_SCALE, STACK_GAP)
+        top = max(
+            baseline + STACK_SCALE * glyf[name].yMax
+            for name, baseline in zip(lig.sequence, baselines)
+        )
+        if top > STACK_ASCENDER:
+            raise ValueError(
+                f"{lig.grapheme} : pile de {top:.0f} unités > {STACK_ASCENDER}"
+            )
+        pen = TTGlyphPen(None)
+        for name, baseline, width in zip(lig.sequence, baselines, widths):
+            x = (advance - width) / 2
+            recording = DecomposingRecordingPen(glyph_set)
+            glyph_set[name].draw(recording)
+            recording.replay(
+                TransformPen(pen, (STACK_SCALE, 0, 0, STACK_SCALE, x, baseline))
+            )
+        glyph = pen.glyph()
+        glyph.recalcBounds(glyf)
+        glyf[lig.glyph] = glyph
+        hmtx[lig.glyph] = (advance, glyph.xMin)
+
+
+def _apply_stack_metrics(font: TTFont) -> None:
+    """Élargit la boîte verticale pour que les piles tiennent dans la ligne."""
+    font["hhea"].ascent = STACK_ASCENDER
+    font["hhea"].descent = STACK_DESCENDER
+    font["hhea"].lineGap = STACK_LINE_GAP
+    os2 = font["OS/2"]
+    os2.sTypoAscender = STACK_ASCENDER
+    os2.sTypoDescender = STACK_DESCENDER
+    os2.sTypoLineGap = STACK_LINE_GAP
+    os2.usWinAscent = STACK_ASCENDER
+    os2.usWinDescent = abs(STACK_DESCENDER)
+    font["head"].yMax = max(font["head"].yMax, STACK_ASCENDER)
+    font["head"].yMin = min(font["head"].yMin, STACK_DESCENDER)
 
 
 def _geminated_glyph(font: TTFont, letter: str):
@@ -381,14 +462,16 @@ feature liga {{
 """
 
 
-def _prepare_font(base_font: Path) -> TTFont:
+def _prepare_font(base_font: Path, variant: Variant) -> TTFont:
     """Inter instanciée, renommée, avec les doublons et les ligatures."""
     font = _instantiate(base_font)
-    rename(font)
+    rename(font, variant)
     add_non_nasal_duplicates(font)
-    add_ligature_glyphs(font)
+    add_ligature_glyphs(font, stack=variant.stack)
     add_gemination_glyphs(font)
     add_superscript_glyphs(font)
+    if variant.stack:
+        _apply_stack_metrics(font)
     # Les glyphes ajoutés ont été enregistrés dans l'ordre ; on force la
     # reconstruction du cache inverse utilisé par feaLib.
     font.setGlyphOrder(list(font.getGlyphOrder()))
@@ -491,12 +574,13 @@ def build(
     out_dir: Path = DIST,
     do_subset: bool = True,
     verbose: bool = True,
+    variant: Variant = VARIANTS[0],
 ) -> dict[str, Path]:
-    """Construit la police et renvoie les chemins produits."""
-    font = _prepare_font(base_font)
+    """Construit une fonte et renvoie les chemins produits."""
+    font = _prepare_font(base_font, variant)
     # feaLib reconstruit GSUB : on compile sur un jumeau puis on fusionne,
     # pour conserver GPOS/GDEF (crénage, accents) d'Inter.
-    twin = _prepare_font(base_font)
+    twin = _prepare_font(base_font, variant)
     addOpenTypeFeaturesFromString(twin, feature_text(twin))
     merge_features(font, twin, ("clig", "calt", "liga"))
 
@@ -504,7 +588,7 @@ def build(
         subset(font)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    ttf_path = out_dir / f"{PS_NAME}.ttf"
+    ttf_path = out_dir / f"{variant.ps_name}.ttf"
     # Horodatage figé : deux constructions donnent le même fichier.
     font["head"].modified = _fixed_timestamp()
     font.recalcTimestamp = False
@@ -512,14 +596,14 @@ def build(
 
     woff2_font = TTFont(ttf_path, recalcTimestamp=False)
     woff2_font.flavor = "woff2"
-    woff2_path = out_dir / f"{PS_NAME}.woff2"
+    woff2_path = out_dir / f"{variant.ps_name}.woff2"
     woff2_font.recalcTimestamp = False
     woff2_font.save(woff2_path)
 
     if verbose:
         print(f"{_display(ttf_path)}  ({ttf_path.stat().st_size / 1024:.0f} Kio)")
         print(f"{_display(woff2_path)} ({woff2_path.stat().st_size / 1024:.0f} Kio)")
-        print(f"{len(font.getGlyphOrder())} glyphes, {len(LIGATURES)} ligatures")
+        print(f"{variant.family} : {len(font.getGlyphOrder())} glyphes, {len(LIGATURES)} ligatures")
     return {"ttf": ttf_path, "woff2": woff2_path}
 
 
@@ -551,7 +635,8 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=DIST)
     parser.add_argument("--no-subset", action="store_true", help="ne pas sous-ensembler")
     args = parser.parse_args()
-    build(args.base, args.out, do_subset=not args.no_subset)
+    for variant in VARIANTS:
+        build(args.base, args.out, do_subset=not args.no_subset, variant=variant)
     print(_display(export_demo()))
 
 

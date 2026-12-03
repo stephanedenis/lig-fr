@@ -72,6 +72,7 @@
     detailFamily: $("detail-family"),
     detailCheck: $("detail-check"),
     detailUa: $("detail-ua"),
+    family: $("family"),
   };
 
   let available = false;
@@ -124,9 +125,13 @@
   const positiveCases = () =>
     Array.isArray(window.LIGATURES) ? window.LIGATURES : [];
 
+  const selectedFamily = () =>
+    document.body.classList.contains("pile") ? "Lig-FR Pile" : "Lig-FR";
+
   async function run() {
     els.run.disabled = true;
-    setStatus("loading", "Chargement de la police…");
+    const familyName = selectedFamily();
+    setStatus("loading", `Chargement de ${familyName}…`);
     els.tbodyPos.replaceChildren();
     els.tbodyNeg.replaceChildren();
     els.tbodyGem.replaceChildren();
@@ -144,12 +149,12 @@
     }
 
     try {
-      await document.fonts.load(`${MEASURE_PX}px "Lig-FR"`);
+      await document.fonts.load(`${MEASURE_PX}px "${familyName}"`);
     } catch (_) {
       /* le test ci-dessous dira si la police est disponible */
     }
     await document.fonts.ready;
-    available = document.fonts.check(`${MEASURE_PX}px "Lig-FR"`);
+    available = document.fonts.check(`${MEASURE_PX}px "${familyName}"`);
 
     const positives = positiveCases();
     let posPass = 0;
@@ -258,7 +263,7 @@
       setStatus(
         allOk ? "ok" : "error",
         allOk
-          ? `Police chargée : ${lastSummary.pos} ligatures, ${lastSummary.neg} blocages, ${lastSummary.gem} doublages, ${lastSummary.silent} muettes.`
+          ? `${familyName} chargée : ${lastSummary.pos} ligatures, ${lastSummary.neg} blocages, ${lastSummary.gem} doublages, ${lastSummary.silent} muettes.`
           : `Police chargée, mais ${failures} test${failures > 1 ? "s" : ""} échoue${failures > 1 ? "nt" : ""}.`,
       );
     } else {
@@ -270,7 +275,7 @@
 
     els.detailFamily.textContent = getComputedStyle(els.probeOn).fontFamily;
     els.detailCheck.textContent = available
-      ? "oui — document.fonts.check(« Lig-FR »)"
+      ? `oui — document.fonts.check(« ${familyName} »)`
       : "non — la famille de repli est utilisée";
     els.detailUa.textContent = navigator.userAgent;
 
@@ -302,6 +307,7 @@
       "Lig-FR — rapport de test navigateur",
       `Date : ${new Date().toISOString()}`,
       `Police chargée : ${available ? "oui" : "non"}`,
+      `Famille : ${selectedFamily()}`,
       `Ligatures : ${lastSummary.pos}`,
       `Blocages : ${lastSummary.neg}`,
       `Doublages : ${lastSummary.gem}`,
@@ -320,6 +326,17 @@
     window.setTimeout(() => {
       els.copy.textContent = original;
     }, 1800);
+  }
+
+  els.family.addEventListener("change", () => {
+    document.body.classList.toggle("pile", els.family.value === "pile");
+    run();
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("fonte") === "pile") {
+    els.family.value = "pile";
+    document.body.classList.add("pile");
   }
 
   els.run.addEventListener("click", run);
