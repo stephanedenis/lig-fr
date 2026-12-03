@@ -110,20 +110,33 @@ La fonction **`calt`** met les lettres muettes finales en exposant : `chat` avec
 un petit `t`, `grand` avec un petit `d`, `maisons` avec un petit `s`, `deux`
 avec un petit `x`, `beaucoup` avec un petit `p`, `riz` avec un petit `z`,
 `blanc` avec un petit `c`, `porte` avec un petit `e`. `et` et `ez` ne sont
-**pas** des lettres muettes : ce sont des ligatures /e/ (voir ci-dessus). L'exposant est réduit à
+**pas** des lettres muettes : ce sont des ligatures /e/ (voir ci-dessus).
+
+La couche traite aussi les finales suivies du `s` du pluriel ou de la 2e
+personne : `années` (e + s), `portes`, `tables`, `elles`, `notes`, `vies`,
+`pères` ; `grands`, `petits`, `temps`, `enfants`, `blancs`, `poids` (consonne
++ s) ; `longs`, `doigts` (g muet). L'exposant est réduit à
 55 % et remonté à hauteur de capitale.
 
 C'est une **heuristique de contexte**, pas un dictionnaire :
 
 - `e` final marqué après au moins deux lettres (`porte`, `bonne`, `elle`) ;
   pas dans `le`, `de` ;
-- `s`, `t`, `d`, `x`, `p`, `z` finaux ;
+- `s`, `t`, `d`, `x`, `p`, `z`, `g` finaux ;
+- `e` avant le `s` final : deux consonnes (`portes`, `tables`), voyelle +
+  consonne (`notes`, `choses`), voyelle (`années`, `vies`), ou `r` (`pères`,
+  `chères`) ;
+- consonnes avant le `s` final : `t`, `d`, `p`, `z`, `c` après `n`/`r`, `g` ;
+- `g` final ou devant `t`/`s` : `sang`, `long`, `vingt`, `doigt`, `doigts` ;
 - `c` final seulement après `n` ou `r` (`blanc`, `porc`), pas dans `avec` ;
-- exceptions non traitées : `sens`, `fils`, `net`, `sept`, `but`, `sud`,
-  `donc`, `cap`, `index`, `gaz` ; `temps` et `enfants` ne marquent que le `s`
-  (le `p` et le `t` ne sont pas finaux) ;
+- exceptions non traitées : `sens`, `fils`, `ours`, `mars`, `os`, `bus`, `net`,
+  `sept`, `but`, `sud`, `donc`, `cap`, `index`, `gaz`, `gang`, `gong`,
+  `parking` ; `fêtes`, `bêtes`, `têtes`, `complètes` gardent leur `e`
+  prononcé ; `chênes`, `tempêtes`, `crêpes` échappent à la règle du `e` avant
+  `s` ;
 - la règle a besoin d'une **espace ou d'une ponctuation** après la lettre : le
-  dernier mot d'un texte sans ponctuation finale n'est pas traité.
+  dernier mot d'un texte sans ponctuation finale n'est pas traité — `année`
+  seul ne montre pas son `e`, `année ` ou `année,` si.
 
 La couche est **active par défaut** (fonction `calt`, fusionnée dans le `calt`
 d'Inter) ; `font-feature-settings: "calt" 0` la coupe, ainsi que les
@@ -166,7 +179,7 @@ la coupe.
 ```
 
 Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` et
-`LigFRPile-Regular.woff2` (42 Kio chacun), avec leurs `.ttf` (120 Kio). Les deux
+`LigFRPile-Regular.woff2` (43 Kio chacun), avec leurs `.ttf` (120 Kio). Les deux
 fontes sont sous-ensembles au latin, aux accents français et à la ponctuation
 utile.
 
@@ -208,8 +221,8 @@ lettre.
    (`bon ami`). La ligature ne peut alors plus se former. C'est ce qui distingue
    `grand` de `anne`, `champ` de `ami`, `bon` de `bonne`.
 8. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
-   combinants, la ponctuation et l'euro ; les 1009 glyphes restants pèsent
-   42 Kio en WOFF2.
+   combinants, la ponctuation et l'euro ; les 1010 glyphes restants pèsent
+   43 Kio en WOFF2.
 9. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
    son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
    sont traités, chaque ligature est plus étroite que la séquence nue.
@@ -245,6 +258,7 @@ la ligne ; prévoir `line-height: 1.9` à `2.1`.
   La couche est active par défaut et se coupe avec `calt 0`.
 - **Fin de texte.** Une lettre muette n'est reconnue que suivie d'une espace ou
   d'une ponctuation ; le dernier mot d'un run sans ponctuation reste tel quel.
+  C'est pourquoi `année` seul garde son `e` : `année ` ou `année,` le marque.
 - **Les exceptions grecques ne sont pas traitées.** `chrétien`, `chœur`,
   `technique` portent un `ch` dur ; `stagner` un `g`+`n`. Ils se lient quand
   même.
@@ -270,7 +284,7 @@ la ligne ; prévoir `line-height: 1.9` à `2.1`.
 4. les lettres muettes se mesurent avec `"calt" 1` / `"calt" 0`, sur un mot
    suivi d'une espace (la règle a besoin d'un caractère après la lettre).
 
-La page couvre 27 ligatures, 12 blocages, 13 doublages et 10 lettres muettes,
+La page couvre 27 ligatures, 12 blocages, 13 doublages et 18 lettres muettes,
 **pour les deux fontes** : un sélecteur permet de passer de Lig-FR à Lig-FR
 Pile, et les mêmes scores doivent tenir.
 

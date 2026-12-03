@@ -211,7 +211,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.6, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.7, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -249,6 +249,27 @@ SILENT = {
     "une ": ["u", "n.nonnasal", "e.sup", "space"],
     "avec ": ["a", "v", "e", "c", "space"],
     "le ": ["l", "e", "space"],
+    "année ": ["a", "n.gem", "eacute", "e.sup", "space"],
+    "années ": ["a", "n.gem", "eacute", "e.sup", "s.sup", "space"],
+    "portes ": ["p", "o", "r", "t", "e.sup", "s.sup", "space"],
+    "tables ": ["t", "a", "b", "l", "e.sup", "s.sup", "space"],
+    "elles ": ["e", "l.gem", "e.sup", "s.sup", "space"],
+    "fêtes ": ["f", "ecircumflex", "t", "e", "s.sup", "space"],
+    "pères ": ["p", "egrave", "r", "e.sup", "s.sup", "space"],
+    "notes ": ["n", "o", "t", "e.sup", "s.sup", "space"],
+    "vies ": ["v", "i", "e.sup", "s.sup", "space"],
+    "grands ": ["g", "r", "an.liga", "d.sup", "s.sup", "space"],
+    "petits ": ["p", "e", "t", "i", "t.sup", "s.sup", "space"],
+    "temps ": ["t", "em.liga", "p.sup", "s.sup", "space"],
+    "enfants ": ["en.liga", "f", "an.liga", "t.sup", "s.sup", "space"],
+    "blancs ": ["b", "l", "an.liga", "c.sup", "s.sup", "space"],
+    "poids ": ["p", "oi.liga", "d.sup", "s.sup", "space"],
+    "longs ": ["l", "on.liga", "g.sup", "s.sup", "space"],
+    "doigts ": ["d", "oi.liga", "g.sup", "t.sup", "s.sup", "space"],
+    "vingt ": ["v", "in.liga", "g.sup", "t.sup", "space"],
+    "sang ": ["s", "an.liga", "g.sup", "space"],
+    "les ": ["l", "e", "s.sup", "space"],
+    "êtes ": ["ecircumflex", "t", "e", "s.sup", "space"],
 }
 
 
@@ -264,6 +285,12 @@ def test_et_ez_ligatures(shaper: Shaper) -> None:
     assert shaper.shape("chantez ") == ["ch.liga", "an.liga", "t", "ez.liga", "space"]
     assert "et.liga" not in shaper.shape("chouette ")
     assert "ez.liga" not in shaper.shape("gaz ")
+
+
+def test_silent_e_needs_a_following_break(shaper: Shaper) -> None:
+    """Sans espace ni ponctuation après, le e final n'est pas reconnu."""
+    assert shaper.shape("année") == ["a", "n.gem", "eacute", "e"]
+    assert shaper.shape("année ") == ["a", "n.gem", "eacute", "e.sup", "space"]
 
 
 def test_silent_letters_can_be_disabled(shaper: Shaper) -> None:
@@ -390,6 +417,22 @@ def test_stack_shaping(stack_shaper: Shaper) -> None:
     ]
     assert stack_shaper.shape("et ") == ["et.liga", "space"]
     assert stack_shaper.shape("nez ") == ["n", "ez.liga", "space"]
+    assert stack_shaper.shape("années ") == [
+        "a",
+        "n.gem",
+        "eacute",
+        "e.sup",
+        "s.sup",
+        "space",
+    ]
+    assert stack_shaper.shape("grands ") == [
+        "g",
+        "r",
+        "an.liga",
+        "d.sup",
+        "s.sup",
+        "space",
+    ]
 
 
 def test_kerning_is_preserved(font: TTFont) -> None:

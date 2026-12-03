@@ -82,7 +82,7 @@
       cell("td", "grapheme", trigger(lig.grapheme)),
       cell("td", "sound", lig.sound),
       cell("td", "example", lig.example),
-      cell("td", "rendered", trigger(lig.example)),
+      cell("td", "rendered", `${lig.example}\u00A0`),
       cell("td", "remark", lig.note || "—"),
     );
     tbody.append(row);

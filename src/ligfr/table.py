@@ -103,7 +103,7 @@ STACK_PADDING = 20
 
 # Lettres muettes passées en exposant par la fonction calt : e final, s, t, d,
 # x, p, z, c après n/r. La règle est heuristique (voir docs/phonologie.md).
-SILENT_LETTERS = "estdxpzc"
+SILENT_LETTERS = "estdxpzcg"
 
 
 def by_grapheme() -> dict[str, Ligature]:

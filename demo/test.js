@@ -33,6 +33,14 @@
     ["porte", "e"],
     ["bonne", "e"],
     ["ville", "e"],
+    ["année", "e final"],
+    ["années", "e + s"],
+    ["portes", "e + s"],
+    ["grands", "d + s"],
+    ["petits", "t + s"],
+    ["temps", "p + s"],
+    ["longs", "g + s"],
+    ["doigts", "g + t + s"],
   ];
 
   const NEGATIVE = [

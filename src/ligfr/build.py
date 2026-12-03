@@ -59,7 +59,7 @@ BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
 DIST = ROOT / "dist"
 
 STYLE = "Regular"
-VERSION = "0.600"
+VERSION = "0.700"
 
 #: Métriques verticales de la fonte Pile : la pile la plus haute (trois lettres
 #: dont un i pointé) monte à ~2818 unités ; l'ascendante est fixée à 2900.
@@ -434,9 +434,33 @@ def feature_text(font: TTFont) -> str:
     )
     breaks = _glyph_class(font, SILENT_BREAKS)
     letters = LETTERS_EXCEPT_PB + " p b " + " ".join(f"{letter}.gem" for letter in GEMINATION)
+    plain_vowels = " ".join(
+        name for name in VOWELS.split() if name not in {"egrave", "ecircumflex"}
+    )
+    consonants = "b c d f g h j k l m n p q r s t v w x z ccedilla " + " ".join(
+        f"{letter}.gem" for letter in GEMINATION
+    )
+    consonants_no_t = " ".join(name for name in consonants.split() if name != "t")
     silent_rules = f"""\
+  # e muet avant le s du pluriel / de la 2e personne
+  sub [{plain_vowels}] [{consonants}] e' s [{breaks}] by e.sup;
+  sub [{VOWELS}] r e' s [{breaks}] by e.sup;
+  sub [egrave ecircumflex] [{consonants_no_t}] e' s [{breaks}] by e.sup;
+  sub [{consonants}] [{consonants}] e' s [{breaks}] by e.sup;
+  sub [{VOWELS}] e' s [{breaks}] by e.sup;
+  # e muet final
   sub [{letters}] [{letters}] e' [{breaks}] by e.sup;
+  # consonnes muettes finales, et avant le s du pluriel
   sub s' [{breaks}] by s.sup;
+  sub t' s [{breaks}] by t.sup;
+  sub d' s [{breaks}] by d.sup;
+  sub p' s [{breaks}] by p.sup;
+  sub z' s [{breaks}] by z.sup;
+  sub [n r] c' s [{breaks}] by c.sup;
+  sub g' t s [{breaks}] by g.sup;
+  sub g' t [{breaks}] by g.sup;
+  sub g' s [{breaks}] by g.sup;
+  sub g' [{breaks}] by g.sup;
   sub t' [{breaks}] by t.sup;
   sub d' [{breaks}] by d.sup;
   sub x' [{breaks}] by x.sup;

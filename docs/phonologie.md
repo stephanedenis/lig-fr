@@ -207,6 +207,7 @@ Elle est fusionnée dans le `calt` d'Inter ; `calt 0` la coupe.
 | Lettre | Condition | Exemple |
 |---|---|---|
 | `e` | finale, précédée d'au moins deux lettres | `porte`, `bonne`, `elle` |
+| `e` | devant le `s` final : deux consonnes, voyelle+consonne, voyelle, ou `r` | `années`, `portes`, `notes`, `vies`, `pères` |
 | `s` | finale | `maisons`, `vous` |
 | `t` | finale | `chat`, `petit` |
 | `d` | finale | `grand`, `pied` |
@@ -214,6 +215,8 @@ Elle est fusionnée dans le `calt` d'Inter ; `calt 0` la coupe.
 | `p` | finale | `beaucoup`, `loup` |
 | `z` | finale | `riz` (dans `nez`, `ez` est la ligature /e/) |
 | `c` | finale, précédée de `n` ou `r` | `blanc`, `porc` |
+| `t d p z g` | devant le `s` final | `grands`, `petits`, `temps`, `poids`, `longs` |
+| `g` | finale, ou devant `t`/`s` | `sang`, `vingt`, `doigt`, `doigts` |
 
 La lettre doit être suivie d'une **espace ou d'une ponctuation** ; la règle est
 une substitution contextuelle avec lookahead. Conséquences :
@@ -221,14 +224,17 @@ une substitution contextuelle avec lookahead. Conséquences :
 - le `e` final de `le` et `de` n'est pas marqué (une seule lettre avant) ;
 - `que` et `une` sont marqués ; le `e` de `une` reste un contexte bloquant
   pour la nasale, donc `une` ne devient pas `un` ;
-- `temps` et `enfants` ne marquent que le `s` : le `p` et le `t` ne sont pas
-  finaux ;
+- `temps` et `enfants` marquent `p`/`t` puis le `s` ;
 - `et` et `ez` ne sont pas des lettres muettes : ce sont les ligatures /e/
   ci-dessus ;
-- `sens`, `fils`, `net`, `sept`, `but`, `sud`, `donc`, `cap`, `index`, `gaz`
-  sont des exceptions non traitées ;
+- `fêtes`, `bêtes`, `têtes`, `complètes` gardent leur `e` prononcé ; `chênes`,
+  `tempêtes`, `crêpes` échappent à la règle du `e` avant `s` ;
+- `sens`, `fils`, `ours`, `mars`, `os`, `bus`, `net`, `sept`, `but`, `sud`,
+  `donc`, `cap`, `index`, `gaz`, `gang`, `gong`, `parking` sont des exceptions
+  non traitées ;
 - le dernier mot d'un texte sans ponctuation finale n'est pas traité, faute de
-  caractère après la lettre.
+  caractère après la lettre : `année` seul ne marque pas son `e`, `année ` ou
+  `année,` si.
 
 Activation : la couche est active par défaut ; `font-feature-settings:
 "calt" 0` la coupe. La page de test mesure `"calt" 1` contre `"calt" 0` sur un
