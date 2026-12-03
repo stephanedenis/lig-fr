@@ -1,7 +1,7 @@
 @font-face {
   font-family: "Lig-FR";
-  src: url("../dist/LigFR-Regular.woff2") format("woff2"),
-       url("../dist/LigFR-Regular.ttf") format("truetype");
+  src: url("../dist/LigFR-Regular.woff2?v=4") format("woff2"),
+       url("../dist/LigFR-Regular.ttf?v=4") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -21,7 +21,7 @@
   --size: 28px;
   --liga: 1;
   --clig: 1;
-  --ss09: 1;
+  --calt: 1;
 }
 
 * { box-sizing: border-box; }
@@ -145,7 +145,7 @@ main {
 .specimen-text {
   font-family: "Lig-FR", Georgia, serif;
   font-size: var(--size);
-  font-feature-settings: "liga" var(--liga), "clig" var(--clig), "ss09" var(--ss09);
+  font-feature-settings: "liga" var(--liga), "clig" var(--clig), "calt" var(--calt);
   line-height: 1.5;
   letter-spacing: 0.005em;
   outline: none;

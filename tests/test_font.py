@@ -191,7 +191,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.3, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.4, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -207,12 +207,12 @@ def test_clig_feature_exists(font: TTFont) -> None:
     assert "clig" in tags
 
 
-def test_ss09_feature_exists(font: TTFont) -> None:
+def test_calt_feature_exists(font: TTFont) -> None:
     tags = {
         record.FeatureTag
         for record in font["GSUB"].table.FeatureList.FeatureRecord
     }
-    assert "ss09" in tags
+    assert "calt" in tags
 
 
 SILENT = {
@@ -234,12 +234,19 @@ SILENT = {
 
 @pytest.mark.parametrize("word, expected", SILENT.items(), ids=SILENT.keys())
 def test_silent_letters_in_superscript(shaper: Shaper, word: str, expected: list[str]) -> None:
-    assert shaper.shape(word, features={"ss09": True}) == expected
+    assert shaper.shape(word) == expected
 
 
-def test_silent_letters_are_off_by_default(shaper: Shaper) -> None:
-    assert shaper.shape("chat ") == ["ch.liga", "a", "t", "space"]
-    assert not any(name.endswith(".sup") for name in shaper.shape("maisons "))
+def test_silent_letters_can_be_disabled(shaper: Shaper) -> None:
+    assert shaper.shape("chat ", features={"calt": False}) == [
+        "ch.liga",
+        "a",
+        "t",
+        "space",
+    ]
+    assert not any(
+        name.endswith(".sup") for name in shaper.shape("maisons ", features={"calt": False})
+    )
 
 
 def test_superscript_is_raised(font: TTFont) -> None:

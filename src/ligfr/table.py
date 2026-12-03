@@ -83,11 +83,11 @@ GEMINATION = "bcdfglmnprstz"
 
 # Marque de gémination : deux points écartés de la lettre (sous la lettre, ou
 # au-dessus pour les descendantes comme p, q, g). Les points ne touchent pas.
-GEMINATION_DOT_DIAMETER = 110
-GEMINATION_DOT_SPACING = 210
-GEMINATION_GAP = 160
+GEMINATION_DOT_DIAMETER = 200
+GEMINATION_DOT_SPACING = 300
+GEMINATION_GAP = 140
 
-# Lettres muettes passées en exposant par la fonction ss09 : e final, s, t, d,
+# Lettres muettes passées en exposant par la fonction calt : e final, s, t, d,
 # x, p, z, c après n/r. La règle est heuristique (voir docs/phonologie.md).
 SILENT_LETTERS = "estdxpzc"
 

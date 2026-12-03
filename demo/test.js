@@ -79,11 +79,11 @@
   let lastSummary = { pos: "—", neg: "—", gem: "—", silent: "—" };
   let probeTimer = 0;
 
-  const measure = (text, liga = 1, clig = 1, ss09 = 0) => {
+  const measure = (text, liga = 1, clig = 1, calt = 1) => {
     const span = document.createElement("span");
     span.className = "measure";
     span.style.fontFeatureSettings =
-      `"liga" ${liga ? 1 : 0}, "clig" ${clig ? 1 : 0}, "ss09" ${ss09 ? 1 : 0}`;
+      `"liga" ${liga ? 1 : 0}, "clig" ${clig ? 1 : 0}, "calt" ${calt ? 1 : 0}`;
     span.textContent = text;
     document.body.append(span);
     const width = span.getBoundingClientRect().width;

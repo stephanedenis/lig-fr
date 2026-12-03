@@ -142,8 +142,8 @@ deux points de gémination** :
 | sous la lettre | `b c d f l m n r s t z` | deux points sous la ligne de base |
 | au-dessus | `g p q` | deux points au-dessus de la hauteur d'x |
 
-Les points ont un diamètre de 110 unités, sont espacés de 210 et placés à
-160 unités de la lettre : ils ne la touchent pas.
+Les points ont un diamètre de 200 unités, sont espacés de 300 et placés à
+140 unités de la lettre : ils ne la touchent pas et restent visibles.
 
 Règles :
 
@@ -162,9 +162,9 @@ La fonction se désactive seule : `font-feature-settings: "clig" 0` retrouve
 
 ## Les lettres muettes
 
-La fonction `ss09`, optionnelle, réduit les lettres muettes finales en
-exposant : échelle 55 %, haut aligné à 40 unités sous la hauteur des
-capitales.
+La fonction `calt`, active par défaut, réduit les lettres muettes finales en
+exposant : échelle 55 %, haut aligné à 40 unités sous la hauteur des capitales.
+Elle est fusionnée dans le `calt` d'Inter ; `calt 0` la coupe.
 
 | Lettre | Condition | Exemple |
 |---|---|---|
@@ -190,9 +190,9 @@ une substitution contextuelle avec lookahead. Conséquences :
 - le dernier mot d'un texte sans ponctuation finale n'est pas traité, faute de
   caractère après la lettre.
 
-Activation : `font-feature-settings: "ss09" 1`. La démo l'active par défaut ;
-la page de test mesure `"ss09" 1` contre `"ss09" 0` sur un mot suivi d'une
-espace.
+Activation : la couche est active par défaut ; `font-feature-settings:
+"calt" 0` la coupe. La page de test mesure `"calt" 1` contre `"calt" 0` sur un
+mot suivi d'une espace.
 
 ## Ajouter un graphème
 

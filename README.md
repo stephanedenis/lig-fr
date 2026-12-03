@@ -63,8 +63,9 @@ décide quelles séquences se lient — et lesquelles ne se lient pas.
 
 Une consonne doublée note un seul son. Lig-FR la réduit à **une lettre suivie de
 deux points de gémination** : deux points sous la lettre, ou au-dessus pour les
-descendantes (`p`, `q`, `g`). Les points sont écartés de la lettre (160 unités,
-soit 0,08 em) : ils ne la touchent pas. `bonne` s'écrit donc avec un seul `n`
+descendantes (`p`, `q`, `g`). Diamètre 200, entraxe 300, distance à la lettre
+140 unités (0,07 em) : ils ne la touchent pas et restent visibles à petite
+taille. `bonne` s'écrit donc avec un seul `n`
 marqué, `femme` avec un seul `m`, `ville` avec un seul `l`.
 
 | Doublage | Exemple | Rendu |
@@ -82,7 +83,7 @@ façon.
 
 ## Les lettres muettes
 
-La couche **`ss09`** met les lettres muettes finales en exposant : `chat` avec
+La fonction **`calt`** met les lettres muettes finales en exposant : `chat` avec
 un petit `t`, `grand` avec un petit `d`, `maisons` avec un petit `s`, `deux`
 avec un petit `x`, `beaucoup` avec un petit `p`, `nez` avec un petit `z`,
 `blanc` avec un petit `c`, `porte` avec un petit `e`. L'exposant est réduit à
@@ -100,8 +101,10 @@ C'est une **heuristique de contexte**, pas un dictionnaire :
 - la règle a besoin d'une **espace ou d'une ponctuation** après la lettre : le
   dernier mot d'un texte sans ponctuation finale n'est pas traité.
 
-Activer : `font-feature-settings: "ss09" 1`. La démo l'active par défaut ; la
-bascule «&nbsp;Muettes&nbsp;» la coupe.
+La couche est **active par défaut** (fonction `calt`, fusionnée dans le `calt`
+d'Inter) ; `font-feature-settings: "calt" 0` la coupe, ainsi que les
+alternatives contextuelles d'Inter. La bascule «&nbsp;Muettes&nbsp;» de la démo
+la coupe.
 
 ## Utilisation
 
@@ -115,12 +118,12 @@ bascule «&nbsp;Muettes&nbsp;» la coupe.
 
 .texte {
   font-family: "Lig-FR", system-ui, sans-serif;
-  font-feature-settings: "liga" 1, "clig" 1, "ss09" 1;
+  font-feature-settings: "liga" 1, "clig" 1;
 }
 
 /* Pour lire sans ligatures, sans doublage ni exposants */
 .texte.sans-ligatures {
-  font-feature-settings: "liga" 0, "clig" 0, "ss09" 0;
+  font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
 }
 ```
 
@@ -154,9 +157,10 @@ lettre.
 5. **Doublage.** La fonction `clig` remplace `nn`, `mm`, `ll`, `ss`… par une
    lettre et ses deux points de gémination. Elle passe **avant** `liga` : dans
    `bonne`, `nn` devient `n` marqué, donc `on` ne peut plus se lier.
-6. **Lettres muettes.** La fonction `ss09` remplace une lettre finale par son
-   exposant quand elle est suivie d'une espace ou d'une ponctuation. Elle passe
-   avant `liga`, et le `e` exposé reste un contexte bloquant pour les nasales
+6. **Lettres muettes.** La fonction `calt` remplace une lettre finale par son
+   exposant quand elle est suivie d'une espace ou d'une ponctuation. Elle est
+   fusionnée dans le `calt` d'Inter, donc active par défaut ; elle passe avant
+   `liga`, et le `e` exposé reste un contexte bloquant pour les nasales
    (`une` ne devient pas `un`).
 7. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
    quand la consonne n'est pas nasale : devant une voyelle (`animal`, `une`),
@@ -185,7 +189,7 @@ lettre.
   la même marque alors que leur `ll` ne se prononce pas pareil.
 - **Les lettres muettes sont une heuristique.** `sens`, `net`, `donc`, `cap`,
   `index`, `gaz` sont mal traités ; `temps` et `enfants` ne marquent que le `s`.
-  La couche `ss09` est optionnelle et se coupe.
+  La couche est active par défaut et se coupe avec `calt 0`.
 - **Fin de texte.** Une lettre muette n'est reconnue que suivie d'une espace ou
   d'une ponctuation ; le dernier mot d'un run sans ponctuation reste tel quel.
 - **Les exceptions grecques ne sont pas traitées.** `chrétien`, `chœur`,
@@ -207,7 +211,7 @@ lettre.
    "liga" 1` / `"liga" 0`, et avec `"clig" 1` / `"clig" 0` pour le doublage ;
 3. une ligature ou un doublage doit réduire la largeur d'au moins 3 %, un
    blocage doit la laisser stable à 2 % près ;
-4. les lettres muettes se mesurent avec `"ss09" 1` / `"ss09" 0`, sur un mot
+4. les lettres muettes se mesurent avec `"calt" 1` / `"calt" 0`, sur un mot
    suivi d'une espace (la règle a besoin d'un caractère après la lettre).
 
 La page couvre 25 ligatures, 12 blocages, 13 doublages et 10 lettres muettes.

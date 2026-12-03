@@ -8,11 +8,11 @@ Le script :
    hampes au contact et en fusionnant les contours (union booléenne) ;
 4. traite le doublage des consonnes (``nn``, ``mm``, ``ll``, ``ss``…) par
    deux points de gémination, dans la fonction ``clig`` ;
-5. passe les lettres muettes finales en exposant dans la fonction ``ss09`` ;
+5. passe les lettres muettes finales en exposant dans la fonction ``calt`` ;
 6. ajoute des doublons ``n.nonnasal`` / ``m.nonnasal`` et une passe
    contextuelle qui empêche la ligature des nasales quand elles ne sont pas
    nasales (``anne``, ``animal``, ``bonne``, ``bon ami``…) ;
-7. compile les fonctions OpenType ``clig``, ``ss09`` et ``liga`` ;
+7. compile les fonctions OpenType ``clig``, ``calt`` et ``liga`` ;
 8. sous-ensemble la police au latin, aux accents et à la ponctuation française ;
 9. écrit ``dist/LigFR-Regular.ttf`` et ``dist/LigFR-Regular.woff2``.
 """
@@ -55,7 +55,7 @@ DIST = ROOT / "dist"
 
 FAMILY = "Lig-FR"
 STYLE = "Regular"
-VERSION = "0.300"
+VERSION = "0.400"
 PS_NAME = "LigFR-Regular"
 
 #: Glyphes considérés comme des voyelles pour le blocage des nasales.
@@ -97,7 +97,6 @@ LAYOUT_FEATURES = [
     "ccmp",
     "locl",
     "clig",
-    "ss09",
     "liga",
     "calt",
     "dlig",
@@ -351,15 +350,16 @@ feature clig {{
   lookup GEMINATION;
 }} clig;
 
-# Lettres muettes finales : e muet (après trois lettres au moins), s, t, d,
-# x, p, z, c après n/r. Couche optionnelle, activée par ss09.
+# Lettres muettes finales : e muet (après deux lettres au moins), s, t, d,
+# x, p, z, c après n/r. La fonction calt est active par défaut ; ses lookups
+# sont fusionnés dans le calt d'Inter.
 lookup SILENT {{
 {silent_rules}
 }} SILENT;
 
-feature ss09 {{
+feature calt {{
   lookup SILENT;
-}} ss09;
+}} calt;
 
 # Empêche la ligature des nasales quand elles ne sont pas nasales :
 #   ane, animal, année, banane, bonne, bon ami  -> pas de ligature
@@ -439,14 +439,18 @@ def merge_features(destination: TTFont, source: TTFont, tags: tuple[str, ...]) -
     for lookup in dst.LookupList.Lookup[first_lookup:]:
         _remap_lookup_records(lookup, first_lookup)
 
+    existing = {record.FeatureTag: record for record in dst.FeatureList.FeatureRecord}
     feature_indices = []
     for record in records:
+        indices = [first_lookup + index for index in record.Feature.LookupListIndex]
+        if record.FeatureTag in existing:
+            # calt existe déjà chez Inter : on lui ajoute nos lookups.
+            existing[record.FeatureTag].Feature.LookupListIndex.extend(indices)
+            continue
         feature = FeatureRecord()
         feature.FeatureTag = record.FeatureTag
         feature.Feature = copy.deepcopy(record.Feature)
-        feature.Feature.LookupListIndex = [
-            first_lookup + index for index in record.Feature.LookupListIndex
-        ]
+        feature.Feature.LookupListIndex = indices
         feature_indices.append(len(dst.FeatureList.FeatureRecord))
         dst.FeatureList.FeatureRecord.append(feature)
     dst.FeatureList.FeatureCount = len(dst.FeatureList.FeatureRecord)
@@ -494,7 +498,7 @@ def build(
     # pour conserver GPOS/GDEF (crénage, accents) d'Inter.
     twin = _prepare_font(base_font)
     addOpenTypeFeaturesFromString(twin, feature_text(twin))
-    merge_features(font, twin, ("clig", "ss09", "liga"))
+    merge_features(font, twin, ("clig", "calt", "liga"))
 
     if do_subset:
         subset(font)
