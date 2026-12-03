@@ -61,23 +61,47 @@ décide quelles séquences se lient — et lesquelles ne se lient pas.
 
 ## Le doublage des consonnes
 
-Une consonne doublée note un seul son. Lig-FR la réduit à **une lettre portant
-une marque de gémination** : une barre sous la lettre, ou au-dessus pour les
-descendantes (`p`, `q`, `g`). `bonne` s'écrit donc avec un seul `n` marqué,
-`femme` avec un seul `m`, `ville` avec un seul `l`.
+Une consonne doublée note un seul son. Lig-FR la réduit à **une lettre suivie de
+deux points de gémination** : deux points sous la lettre, ou au-dessus pour les
+descendantes (`p`, `q`, `g`). Les points sont écartés de la lettre (160 unités,
+soit 0,08 em) : ils ne la touchent pas. `bonne` s'écrit donc avec un seul `n`
+marqué, `femme` avec un seul `m`, `ville` avec un seul `l`.
 
 | Doublage | Exemple | Rendu |
 |---|---|---|
-| `nn` | bonne, année | un `n` marqué |
-| `mm` | femme, pomme | un `m` marqué |
-| `ll` | ville, elle | un `l` marqué |
-| `ss` | poisson, aussi | un `s` marqué |
+| `nn` | bonne, année | un `n` + deux points |
+| `mm` | femme, pomme | un `m` + deux points |
+| `ll` | ville, elle | un `l` + deux points |
+| `ss` | poisson, aussi | un `s` + deux points |
 | `tt`, `pp`, `rr`, `bb`, `cc`, `dd`, `ff`, `gg`, `zz` | attendre, appeler, arriver, abbaye, accident, addition, affaire, aggraver, jazz | la consonne marquée |
 
 La marque est dans la fonction `clig`, active par défaut ; `clig 0` retrouve
 l'orthographe à deux lettres. Elle signale le **doublage orthographique**, pas
 une durée : le `ll` de `ville` et celui de `fille` sont marqués de la même
 façon.
+
+## Les lettres muettes
+
+La couche **`ss09`** met les lettres muettes finales en exposant : `chat` avec
+un petit `t`, `grand` avec un petit `d`, `maisons` avec un petit `s`, `deux`
+avec un petit `x`, `beaucoup` avec un petit `p`, `nez` avec un petit `z`,
+`blanc` avec un petit `c`, `porte` avec un petit `e`. L'exposant est réduit à
+55 % et remonté à hauteur de capitale.
+
+C'est une **heuristique de contexte**, pas un dictionnaire :
+
+- `e` final marqué après au moins deux lettres (`porte`, `bonne`, `elle`) ;
+  pas dans `le`, `de` ;
+- `s`, `t`, `d`, `x`, `p`, `z` finaux ;
+- `c` final seulement après `n` ou `r` (`blanc`, `porc`), pas dans `avec` ;
+- exceptions non traitées : `sens`, `fils`, `net`, `sept`, `but`, `sud`,
+  `donc`, `cap`, `index`, `gaz` ; `temps` et `enfants` ne marquent que le `s`
+  (le `p` et le `t` ne sont pas finaux) ;
+- la règle a besoin d'une **espace ou d'une ponctuation** après la lettre : le
+  dernier mot d'un texte sans ponctuation finale n'est pas traité.
+
+Activer : `font-feature-settings: "ss09" 1`. La démo l'active par défaut ; la
+bascule «&nbsp;Muettes&nbsp;» la coupe.
 
 ## Utilisation
 
@@ -91,17 +115,17 @@ façon.
 
 .texte {
   font-family: "Lig-FR", system-ui, sans-serif;
-  font-feature-settings: "liga" 1, "clig" 1; /* actif par défaut */
+  font-feature-settings: "liga" 1, "clig" 1, "ss09" 1;
 }
 
-/* Pour lire sans ligatures ni doublage */
+/* Pour lire sans ligatures, sans doublage ni exposants */
 .texte.sans-ligatures {
-  font-feature-settings: "liga" 0, "clig" 0;
+  font-feature-settings: "liga" 0, "clig" 0, "ss09" 0;
 }
 ```
 
 Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` (42 Kio) et
-`LigFR-Regular.ttf` (117 Kio). La police est sous-ensemble au latin, aux accents
+`LigFR-Regular.ttf` (119 Kio). La police est sous-ensemble au latin, aux accents
 français et à la ponctuation utile.
 
 Les ligatures sont une substitution de rendu. Le texte sélectionné, copié,
@@ -128,19 +152,23 @@ lettre.
    lookup `liga`, active par défaut. HarfBuzz choisit la séquence la plus
    longue : `eau` avant `au`, `ain` avant `ai`.
 5. **Doublage.** La fonction `clig` remplace `nn`, `mm`, `ll`, `ss`… par une
-   lettre et sa barre de gémination. Elle passe **avant** `liga` : dans `bonne`,
-   `nn` devient `n` marqué, donc `on` ne peut plus se lier.
-6. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
+   lettre et ses deux points de gémination. Elle passe **avant** `liga` : dans
+   `bonne`, `nn` devient `n` marqué, donc `on` ne peut plus se lier.
+6. **Lettres muettes.** La fonction `ss09` remplace une lettre finale par son
+   exposant quand elle est suivie d'une espace ou d'une ponctuation. Elle passe
+   avant `liga`, et le `e` exposé reste un contexte bloquant pour les nasales
+   (`une` ne devient pas `un`).
+7. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
    quand la consonne n'est pas nasale : devant une voyelle (`animal`, `une`),
    devant `n`/`m` (`année`, `bonne`, `femme`), et devant une voyelle de liaison
    (`bon ami`). La ligature ne peut alors plus se former. C'est ce qui distingue
    `grand` de `anne`, `champ` de `ami`, `bon` de `bonne`.
-7. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
-   combinants, la ponctuation et l'euro ; les 997 glyphes restants pèsent 42 Kio
-   en WOFF2.
-8. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
-   son glyphe, chaque blocage contextuel tient, chaque doublage est traité,
-   chaque ligature est plus étroite que la séquence nue.
+8. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
+   combinants, la ponctuation et l'euro ; les 1005 glyphes restants pèsent
+   42 Kio en WOFF2.
+9. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
+   son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
+   sont traités, chaque ligature est plus étroite que la séquence nue.
 
 ## Limites assumées
 
@@ -152,9 +180,14 @@ lettre.
   creux). C'est la signature de la fusion ; le `c` de `chat` peut se lire comme
   un `o` rapide, et c'est pour cela que les ligatures se désactivent d'un
   réglage.
-- **La barre de gémination est une convention.** Elle marque le doublage
-  orthographique, pas la durée phonétique : `ville` et `fille` portent la même
-  marque alors que leur `ll` ne se prononce pas pareil.
+- **Les deux points de gémination sont une convention.** Ils marquent le
+  doublage orthographique, pas la durée phonétique : `ville` et `fille` portent
+  la même marque alors que leur `ll` ne se prononce pas pareil.
+- **Les lettres muettes sont une heuristique.** `sens`, `net`, `donc`, `cap`,
+  `index`, `gaz` sont mal traités ; `temps` et `enfants` ne marquent que le `s`.
+  La couche `ss09` est optionnelle et se coupe.
+- **Fin de texte.** Une lettre muette n'est reconnue que suivie d'une espace ou
+  d'une ponctuation ; le dernier mot d'un run sans ponctuation reste tel quel.
 - **Les exceptions grecques ne sont pas traitées.** `chrétien`, `chœur`,
   `technique` portent un `ch` dur ; `stagner` un `g`+`n`. Ils se lient quand
   même.
@@ -173,9 +206,11 @@ lettre.
 2. pour chaque mot, il mesure la largeur du texte avec `font-feature-settings:
    "liga" 1` / `"liga" 0`, et avec `"clig" 1` / `"clig" 0` pour le doublage ;
 3. une ligature ou un doublage doit réduire la largeur d'au moins 3 %, un
-   blocage doit la laisser stable à 2 % près.
+   blocage doit la laisser stable à 2 % près ;
+4. les lettres muettes se mesurent avec `"ss09" 1` / `"ss09" 0`, sur un mot
+   suivi d'une espace (la règle a besoin d'un caractère après la lettre).
 
-La page couvre 25 ligatures, 12 blocages et 13 doublages.
+La page couvre 25 ligatures, 12 blocages, 13 doublages et 10 lettres muettes.
 
 La page affiche un tableau par catégorie, un score, un comparateur libre et un
 bouton « copier le rapport » (utile pour un rapport de bug). Elle est publiée

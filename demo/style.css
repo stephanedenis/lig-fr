@@ -21,6 +21,7 @@
   --size: 28px;
   --liga: 1;
   --clig: 1;
+  --ss09: 1;
 }
 
 * { box-sizing: border-box; }
@@ -144,7 +145,7 @@ main {
 .specimen-text {
   font-family: "Lig-FR", Georgia, serif;
   font-size: var(--size);
-  font-feature-settings: "liga" var(--liga), "clig" var(--clig);
+  font-feature-settings: "liga" var(--liga), "clig" var(--clig), "ss09" var(--ss09);
   line-height: 1.5;
   letter-spacing: 0.005em;
   outline: none;

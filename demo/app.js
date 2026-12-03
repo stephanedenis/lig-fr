@@ -4,6 +4,7 @@
   const body = document.body;
   const toggle = document.getElementById("liga");
   const gemination = document.getElementById("gem");
+  const silent = document.getElementById("silent");
   const size = document.getElementById("size");
   const sizeValue = document.getElementById("size-value");
   const specimen = document.getElementById("sample");
@@ -11,11 +12,13 @@
   const apply = () => {
     const liga = toggle.checked ? 1 : 0;
     const clig = gemination.checked ? 1 : 0;
+    const ss09 = silent.checked ? 1 : 0;
     document.documentElement.style.setProperty("--liga", String(liga));
     document.documentElement.style.setProperty("--clig", String(clig));
+    document.documentElement.style.setProperty("--ss09", String(ss09));
     document.documentElement.style.setProperty("--size", `${size.value}px`);
     if (specimen) {
-      specimen.style.fontFeatureSettings = `"liga" ${liga}, "clig" ${clig}`;
+      specimen.style.fontFeatureSettings = `"liga" ${liga}, "clig" ${clig}, "ss09" ${ss09}`;
     }
     sizeValue.textContent = size.value;
     try {
@@ -24,6 +27,7 @@
         JSON.stringify({
           on: toggle.checked,
           gem: gemination.checked,
+          silent: silent.checked,
           size: size.value,
         }),
       );
@@ -37,6 +41,7 @@
     if (saved) {
       toggle.checked = saved.on !== false;
       gemination.checked = saved.gem !== false;
+      silent.checked = saved.silent !== false;
       size.value = saved.size || size.value;
     }
   } catch (_) {
@@ -45,6 +50,7 @@
 
   toggle.addEventListener("change", apply);
   gemination.addEventListener("change", apply);
+  silent.addEventListener("change", apply);
   size.addEventListener("input", apply);
   apply();
 

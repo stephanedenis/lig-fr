@@ -14,7 +14,7 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
 from ligfr.build import DEMO_HEADER, build, demo_js
-from ligfr.table import GEMINATION, LIGATURES
+from ligfr.table import GEMINATION, LIGATURES, SILENT_LETTERS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -191,7 +191,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.2, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.3, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -205,6 +205,53 @@ def test_clig_feature_exists(font: TTFont) -> None:
         for record in font["GSUB"].table.FeatureList.FeatureRecord
     }
     assert "clig" in tags
+
+
+def test_ss09_feature_exists(font: TTFont) -> None:
+    tags = {
+        record.FeatureTag
+        for record in font["GSUB"].table.FeatureList.FeatureRecord
+    }
+    assert "ss09" in tags
+
+
+SILENT = {
+    "chat ": ["ch.liga", "a", "t.sup", "space"],
+    "maisons ": ["m", "ai.liga", "s", "on.liga", "s.sup", "space"],
+    "grand ": ["g", "r", "an.liga", "d.sup", "space"],
+    "deux ": ["d", "eu.liga", "x.sup", "space"],
+    "beaucoup ": ["b", "eau.liga", "c", "ou.liga", "p.sup", "space"],
+    "nez ": ["n", "e", "z.sup", "space"],
+    "blanc ": ["b", "l", "an.liga", "c.sup", "space"],
+    "porte ": ["p", "o", "r", "t", "e.sup", "space"],
+    "bonne ": ["b", "o", "n.gem", "e.sup", "space"],
+    "ville ": ["v", "i", "l.gem", "e.sup", "space"],
+    "une ": ["u", "n.nonnasal", "e.sup", "space"],
+    "avec ": ["a", "v", "e", "c", "space"],
+    "le ": ["l", "e", "space"],
+}
+
+
+@pytest.mark.parametrize("word, expected", SILENT.items(), ids=SILENT.keys())
+def test_silent_letters_in_superscript(shaper: Shaper, word: str, expected: list[str]) -> None:
+    assert shaper.shape(word, features={"ss09": True}) == expected
+
+
+def test_silent_letters_are_off_by_default(shaper: Shaper) -> None:
+    assert shaper.shape("chat ") == ["ch.liga", "a", "t", "space"]
+    assert not any(name.endswith(".sup") for name in shaper.shape("maisons "))
+
+
+def test_superscript_is_raised(font: TTFont) -> None:
+    glyf = font["glyf"]
+    assert glyf["e.sup"].yMin > glyf["e"].yMin
+    assert glyf["e.sup"].yMax <= font["OS/2"].sCapHeight
+
+
+def test_superscript_glyphs_are_not_encoded(font: TTFont) -> None:
+    encoded = set(font.getBestCmap().values())
+    for letter in SILENT_LETTERS:
+        assert f"{letter}.sup" not in encoded, letter
 
 
 GEMINATED = {
@@ -304,6 +351,8 @@ def test_all_ligature_glyphs_exist(font: TTFont) -> None:
         assert lig.glyph in order, lig.glyph
     for letter in GEMINATION:
         assert f"{letter}.gem" in order, letter
+    for letter in SILENT_LETTERS:
+        assert f"{letter}.sup" in order, letter
     assert "n.nonnasal" in order
     assert "m.nonnasal" in order
 

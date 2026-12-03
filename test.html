@@ -15,8 +15,9 @@
     <p class="eyebrow"><a href="index.html">← Lig-FR</a> · vérification</p>
     <h1 class="test-title">Tests navigateur</h1>
     <p class="lede">
-      Cette page vérifie que la police se charge, que chaque ligature se forme
-      et que le doublage des consonnes est traité <em>dans votre navigateur</em>.
+      Cette page vérifie que la police se charge, que chaque ligature se forme,
+      que le doublage des consonnes et les lettres muettes sont traités
+      <em>dans votre navigateur</em>.
       La méthode : mesurer la largeur du même mot avec et sans la fonction
       OpenType concernée. Une ligature ou un doublage réduit la largeur ; un
       blocage doit la laisser intacte.
@@ -40,6 +41,10 @@
       <div class="score">
         <strong id="score-gem">—</strong>
         <span>doublages traités</span>
+      </div>
+      <div class="score">
+        <strong id="score-silent">—</strong>
+        <span>lettres muettes</span>
       </div>
       <div class="score score-action">
         <button id="run" class="button" type="button">Relancer</button>
@@ -119,7 +124,34 @@
     </section>
 
     <section>
-      <h2>4. Comparateur</h2>
+      <h2>4. Les lettres muettes</h2>
+      <p class="section-lede">
+        <code class="mono">e</code> muet, <code class="mono">s</code>,
+        <code class="mono">t</code>, <code class="mono">d</code>,
+        <code class="mono">x</code>, <code class="mono">p</code>,
+        <code class="mono">z</code>, <code class="mono">c</code> après
+        <code class="mono">n</code>/<code class="mono">r</code> passent en
+        exposant. La largeur doit baisser quand <code class="mono">ss09</code>
+        passe de 0 à 1.
+      </p>
+      <div class="table-wrap">
+        <table class="test-table">
+          <thead>
+            <tr>
+              <th scope="col">Mot</th>
+              <th scope="col">Lettre</th>
+              <th scope="col">Largeur 1 / 0</th>
+              <th scope="col">Écart</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-silent"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Comparateur</h2>
       <p class="section-lede">
         Tapez un mot ou une phrase : les deux rendus sont affichés et mesurés en
         direct.
@@ -146,14 +178,14 @@
     </section>
 
     <section>
-      <h2>5. Détails</h2>
+      <h2>6. Détails</h2>
       <dl class="details">
         <dt>Famille mesurée</dt>
         <dd id="detail-family">—</dd>
         <dt>Disponibilité</dt>
         <dd id="detail-check">—</dd>
         <dt>Méthode</dt>
-        <dd>64 px, <code class="mono">font-feature-settings</code> «&nbsp;liga&nbsp;» 1 / 0 et «&nbsp;clig&nbsp;» 1 / 0</dd>
+        <dd>64 px, <code class="mono">font-feature-settings</code> «&nbsp;liga&nbsp;», «&nbsp;clig&nbsp;» et «&nbsp;ss09&nbsp;» 1 / 0</dd>
         <dt>Navigateur</dt>
         <dd id="detail-ua" class="ua">—</dd>
       </dl>

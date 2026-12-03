@@ -6,14 +6,15 @@ Le script :
 2. renomme la famille en ``Lig-FR`` (la police reste sous SIL OFL 1.1) ;
 3. compose les glyphes liés (``ph.liga``, ``eau.liga``…) en superposant les
    hampes au contact et en fusionnant les contours (union booléenne) ;
-4. traite le doublage des consonnes (``nn``, ``mm``, ``ll``, ``ss``…) par une
-   marque de gémination, dans la fonction ``clig`` ;
-5. ajoute des doublons ``n.nonnasal`` / ``m.nonnasal`` et une passe
+4. traite le doublage des consonnes (``nn``, ``mm``, ``ll``, ``ss``…) par
+   deux points de gémination, dans la fonction ``clig`` ;
+5. passe les lettres muettes finales en exposant dans la fonction ``ss09`` ;
+6. ajoute des doublons ``n.nonnasal`` / ``m.nonnasal`` et une passe
    contextuelle qui empêche la ligature des nasales quand elles ne sont pas
    nasales (``anne``, ``animal``, ``bonne``, ``bon ami``…) ;
-6. compile les fonctions OpenType ``clig`` et ``liga`` ;
-7. sous-ensemble la police au latin, aux accents et à la ponctuation française ;
-8. écrit ``dist/LigFR-Regular.ttf`` et ``dist/LigFR-Regular.woff2``.
+7. compile les fonctions OpenType ``clig``, ``ss09`` et ``liga`` ;
+8. sous-ensemble la police au latin, aux accents et à la ponctuation française ;
+9. écrit ``dist/LigFR-Regular.ttf`` et ``dist/LigFR-Regular.woff2``.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from pathlib import Path
 
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
@@ -34,13 +36,15 @@ from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.otTables import FeatureRecord
 from fontTools.varLib.instancer import instantiateVariableFont
 
-from .geometry import Geometry, draw_capsule, overlap_offsets, stem_offsets, union_glyph
+from .geometry import Geometry, draw_dot, overlap_offsets, stem_offsets, union_glyph
 from .table import (
     GEMINATION,
+    GEMINATION_DOT_DIAMETER,
+    GEMINATION_DOT_SPACING,
     GEMINATION_GAP,
-    GEMINATION_THICKNESS,
     LIGATURES,
     OVERLAP,
+    SILENT_LETTERS,
     sorted_for_feature,
     uses_stem_join,
 )
@@ -51,7 +55,7 @@ DIST = ROOT / "dist"
 
 FAMILY = "Lig-FR"
 STYLE = "Regular"
-VERSION = "0.200"
+VERSION = "0.300"
 PS_NAME = "LigFR-Regular"
 
 #: Glyphes considérés comme des voyelles pour le blocage des nasales.
@@ -63,6 +67,10 @@ VOWELS = (
     "ugrave ucircumflex udieresis ydieresis oe ae"
 )
 
+#: Le e muet passe en exposant (``e.sup``) et doit rester un contexte bloquant.
+VOWELS_WITH_SUP = VOWELS + " e.sup"
+LETTERS_WITH_SUP = None  # défini après LETTERS_EXCEPT_PB
+
 #: Toutes les lettres moins ``p`` et ``b`` : une consonne nasale suivie de
 #: ``p`` ou ``b`` est nasale (champ, ombre) ; suivie d'autre chose, non.
 LETTERS_EXCEPT_PB = (
@@ -72,6 +80,8 @@ LETTERS_EXCEPT_PB = (
     "icircumflex idieresis ocircumflex odieresis "
     "ugrave ucircumflex udieresis ydieresis oe ae"
 )
+
+LETTERS_WITH_SUP = LETTERS_EXCEPT_PB + " e.sup"
 
 #: Plages conservées lors du sous-ensemble.
 UNICODE_RANGES = (
@@ -87,6 +97,7 @@ LAYOUT_FEATURES = [
     "ccmp",
     "locl",
     "clig",
+    "ss09",
     "liga",
     "calt",
     "dlig",
@@ -217,7 +228,7 @@ def add_ligature_glyphs(font: TTFont) -> None:
 
 
 def _geminated_glyph(font: TTFont, letter: str):
-    """Lettre + barre de gémination (sous la lettre, ou au-dessus)."""
+    """Lettre + deux points de gémination, écartés de la lettre."""
     glyf = font["glyf"]
     glyph_set = font.getGlyphSet()
     pen = TTGlyphPen(None)
@@ -229,14 +240,13 @@ def _geminated_glyph(font: TTFont, letter: str):
     x_height = font["OS/2"].sxHeight
     descender = glyf[letter].yMin < -120
     if descender:
-        center_y = x_height + GEMINATION_GAP + GEMINATION_THICKNESS / 2
+        dot_y = x_height + GEMINATION_GAP + GEMINATION_DOT_DIAMETER / 2
     else:
-        center_y = -GEMINATION_GAP - GEMINATION_THICKNESS / 2
+        dot_y = -GEMINATION_GAP - GEMINATION_DOT_DIAMETER / 2
 
-    width = min(0.55 * advance, 640)
-    x0 = advance / 2 - width / 2
-    x1 = advance / 2 + width / 2
-    draw_capsule(pen, x0, x1, center_y, GEMINATION_THICKNESS)
+    center_x = advance / 2
+    for offset in (-GEMINATION_DOT_SPACING / 2, GEMINATION_DOT_SPACING / 2):
+        draw_dot(pen, center_x + offset, dot_y, GEMINATION_DOT_DIAMETER)
 
     glyph = pen.glyph()
     glyph.recalcBounds(glyf)
@@ -256,13 +266,59 @@ def add_gemination_glyphs(font: TTFont) -> None:
         hmtx[name] = (hmtx[letter][0], glyph.xMin)
 
 
+def _superscript_glyph(font: TTFont, letter: str):
+    """Lettre réduite et remontée, alignée sur la hauteur des capitales."""
+    glyf = font["glyf"]
+    glyph_set = font.getGlyphSet()
+    scale = 0.55
+    shift_x = 25
+    top = font["OS/2"].sCapHeight - 40
+    shift_y = top - scale * glyf[letter].yMax
+
+    pen = TTGlyphPen(None)
+    recording = DecomposingRecordingPen(glyph_set)
+    glyph_set[letter].draw(recording)
+    recording.replay(TransformPen(pen, (scale, 0, 0, scale, shift_x, shift_y)))
+
+    glyph = pen.glyph()
+    glyph.recalcBounds(glyf)
+    advance = round(scale * font["hmtx"][letter][0]) + shift_x
+    return glyph, advance
+
+
+def add_superscript_glyphs(font: TTFont) -> None:
+    """Crée ``e.sup``, ``s.sup``… pour les lettres muettes finales."""
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    for letter in SILENT_LETTERS:
+        if letter not in glyf:
+            raise KeyError(f"lettre absente d'Inter : {letter}")
+        name = f"{letter}.sup"
+        glyph, advance = _superscript_glyph(font, letter)
+        glyf[name] = glyph
+        hmtx[name] = (advance, glyph.xMin)
+
+
 def add_non_nasal_duplicates(font: TTFont) -> None:
     """Duplicata de ``n`` et ``m`` qui ne déclenchent pas les ligatures."""
     for base_name in ("n", "m"):
         _add_composite(font, f"{base_name}.nonnasal", [(base_name, 0)])
 
 
-def feature_text() -> str:
+#: Ponctuations et espaces qui peuvent suivre une lettre muette finale.
+SILENT_BREAKS = (
+    0x20, 0x00A0, 0x202F, 0x2009,  # espaces
+    0x2C, 0x2E, 0x3B, 0x3A, 0x21, 0x3F,  # , . ; : ! ?
+    0xAB, 0xBB, 0x2019, 0x201D, 0x2026, 0x29, 0x5D,  # guillemets, apostrophe, …
+)
+
+
+def _glyph_class(font: TTFont, codepoints) -> str:
+    cmap = font.getBestCmap()
+    return " ".join(sorted({cmap[code] for code in codepoints if code in cmap}))
+
+
+def feature_text(font: TTFont) -> str:
     """Le code FEA compilé dans la table GSUB."""
     ligature_rules = "\n".join(
         f"  sub {' '.join(lig.sequence)} by {lig.glyph};"
@@ -271,6 +327,17 @@ def feature_text() -> str:
     gemination_rules = "\n".join(
         f"  sub {letter} {letter} by {letter}.gem;" for letter in GEMINATION
     )
+    breaks = _glyph_class(font, SILENT_BREAKS)
+    letters = LETTERS_EXCEPT_PB + " p b " + " ".join(f"{letter}.gem" for letter in GEMINATION)
+    silent_rules = f"""\
+  sub [{letters}] [{letters}] e' [{breaks}] by e.sup;
+  sub s' [{breaks}] by s.sup;
+  sub t' [{breaks}] by t.sup;
+  sub d' [{breaks}] by d.sup;
+  sub x' [{breaks}] by x.sup;
+  sub p' [{breaks}] by p.sup;
+  sub z' [{breaks}] by z.sup;
+  sub [n r] c' [{breaks}] by c.sup;"""
     return f"""\
 languagesystem DFLT dflt;
 languagesystem latn dflt;
@@ -284,13 +351,23 @@ feature clig {{
   lookup GEMINATION;
 }} clig;
 
+# Lettres muettes finales : e muet (après trois lettres au moins), s, t, d,
+# x, p, z, c après n/r. Couche optionnelle, activée par ss09.
+lookup SILENT {{
+{silent_rules}
+}} SILENT;
+
+feature ss09 {{
+  lookup SILENT;
+}} ss09;
+
 # Empêche la ligature des nasales quand elles ne sont pas nasales :
 #   ane, animal, année, banane, bonne, bon ami  -> pas de ligature
 #   grand, enfant, onze, bon jour               -> ligature
 lookup BLOCK_NASAL {{
-  sub [{VOWELS}] n' [{VOWELS} n m] by n.nonnasal;
-  sub [{VOWELS}] n' space [{VOWELS}] by n.nonnasal;
-  sub [{VOWELS}] m' [{LETTERS_EXCEPT_PB}] by m.nonnasal;
+  sub [{VOWELS_WITH_SUP}] n' [{VOWELS_WITH_SUP} n m] by n.nonnasal;
+  sub [{VOWELS_WITH_SUP}] n' space [{VOWELS_WITH_SUP}] by n.nonnasal;
+  sub [{VOWELS_WITH_SUP}] m' [{LETTERS_WITH_SUP}] by m.nonnasal;
 }} BLOCK_NASAL;
 
 lookup LIGATURES {{
@@ -311,6 +388,7 @@ def _prepare_font(base_font: Path) -> TTFont:
     add_non_nasal_duplicates(font)
     add_ligature_glyphs(font)
     add_gemination_glyphs(font)
+    add_superscript_glyphs(font)
     # Les glyphes ajoutés ont été enregistrés dans l'ordre ; on force la
     # reconstruction du cache inverse utilisé par feaLib.
     font.setGlyphOrder(list(font.getGlyphOrder()))
@@ -415,8 +493,8 @@ def build(
     # feaLib reconstruit GSUB : on compile sur un jumeau puis on fusionne,
     # pour conserver GPOS/GDEF (crénage, accents) d'Inter.
     twin = _prepare_font(base_font)
-    addOpenTypeFeaturesFromString(twin, feature_text())
-    merge_features(font, twin, ("clig", "liga"))
+    addOpenTypeFeaturesFromString(twin, feature_text(twin))
+    merge_features(font, twin, ("clig", "ss09", "liga"))
 
     if do_subset:
         subset(font)

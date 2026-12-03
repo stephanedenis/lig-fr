@@ -134,13 +134,16 @@ Le contrôle automatique compte les composantes connexes et les contre-formes :
 ## Le doublage des consonnes
 
 Une consonne doublée note un seul son : `nn` dans `bonne`, `mm` dans `femme`,
-`ll` dans `ville`. La fonction `clig` remplace la paire par **une lettre et une
-barre de gémination** :
+`ll` dans `ville`. La fonction `clig` remplace la paire par **une lettre et
+deux points de gémination** :
 
 | Position | Lettres | Marque |
 |---|---|---|
-| sous la lettre | `b c d f l m n r s t z` | barre sous la ligne de base |
-| au-dessus | `g p q` | barre au-dessus de la hauteur d'x |
+| sous la lettre | `b c d f l m n r s t z` | deux points sous la ligne de base |
+| au-dessus | `g p q` | deux points au-dessus de la hauteur d'x |
+
+Les points ont un diamètre de 110 unités, sont espacés de 210 et placés à
+160 unités de la lettre : ils ne la touchent pas.
 
 Règles :
 
@@ -150,12 +153,46 @@ Règles :
   ne peut plus se lier ;
 - le doublage ne touche pas une consonne simple : `animal` garde son `n` et son
   `m` ;
-- la barre est une **convention typographique du projet** : elle marque le
-  doublage orthographique, pas la durée. `ll` de `ville` et `ll` de `fille`
-  portent la même marque alors que les sons diffèrent.
+- les deux points sont une **convention typographique du projet** : ils
+  marquent le doublage orthographique, pas la durée. `ll` de `ville` et `ll`
+  de `fille` portent la même marque alors que les sons diffèrent.
 
 La fonction se désactive seule : `font-feature-settings: "clig" 0` retrouve
 `nn`, `mm`, `ll`… sans toucher aux ligatures.
+
+## Les lettres muettes
+
+La fonction `ss09`, optionnelle, réduit les lettres muettes finales en
+exposant : échelle 55 %, haut aligné à 40 unités sous la hauteur des
+capitales.
+
+| Lettre | Condition | Exemple |
+|---|---|---|
+| `e` | finale, précédée d'au moins deux lettres | `porte`, `bonne`, `elle` |
+| `s` | finale | `maisons`, `vous` |
+| `t` | finale | `chat`, `petit` |
+| `d` | finale | `grand`, `pied` |
+| `x` | finale | `deux`, `vieux` |
+| `p` | finale | `beaucoup`, `loup` |
+| `z` | finale | `nez`, `chez` |
+| `c` | finale, précédée de `n` ou `r` | `blanc`, `porc` |
+
+La lettre doit être suivie d'une **espace ou d'une ponctuation** ; la règle est
+une substitution contextuelle avec lookahead. Conséquences :
+
+- le `e` final de `le` et `de` n'est pas marqué (une seule lettre avant) ;
+- `que` et `une` sont marqués ; le `e` de `une` reste un contexte bloquant
+  pour la nasale, donc `une` ne devient pas `un` ;
+- `temps` et `enfants` ne marquent que le `s` : le `p` et le `t` ne sont pas
+  finaux ;
+- `sens`, `fils`, `net`, `sept`, `but`, `sud`, `donc`, `cap`, `index`, `gaz`
+  sont des exceptions non traitées ;
+- le dernier mot d'un texte sans ponctuation finale n'est pas traité, faute de
+  caractère après la lettre.
+
+Activation : `font-feature-settings: "ss09" 1`. La démo l'active par défaut ;
+la page de test mesure `"ss09" 1` contre `"ss09" 0` sur un mot suivi d'une
+espace.
 
 ## Ajouter un graphème
 

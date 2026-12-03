@@ -22,6 +22,19 @@
     ["attendre", "tt"],
   ];
 
+  const SILENT = [
+    ["chat", "t"],
+    ["maisons", "s"],
+    ["grand", "d"],
+    ["deux", "x"],
+    ["beaucoup", "p"],
+    ["nez", "z"],
+    ["blanc", "c"],
+    ["porte", "e"],
+    ["bonne", "e"],
+    ["ville", "e"],
+  ];
+
   const NEGATIVE = [
     ["anne", "an devant n"],
     ["année", "an devant n"],
@@ -45,11 +58,13 @@
     scorePos: $("score-pos"),
     scoreNeg: $("score-neg"),
     scoreGem: $("score-gem"),
+    scoreSilent: $("score-silent"),
     run: $("run"),
     copy: $("copy"),
     tbodyPos: $("tbody-pos"),
     tbodyNeg: $("tbody-neg"),
     tbodyGem: $("tbody-gem"),
+    tbodySilent: $("tbody-silent"),
     probe: $("probe"),
     probeOn: $("probe-on"),
     probeOff: $("probe-off"),
@@ -61,13 +76,14 @@
 
   let available = false;
   let report = [];
-  let lastSummary = { pos: "—", neg: "—", gem: "—" };
+  let lastSummary = { pos: "—", neg: "—", gem: "—", silent: "—" };
   let probeTimer = 0;
 
-  const measure = (text, liga = 1, clig = 1) => {
+  const measure = (text, liga = 1, clig = 1, ss09 = 0) => {
     const span = document.createElement("span");
     span.className = "measure";
-    span.style.fontFeatureSettings = `"liga" ${liga ? 1 : 0}, "clig" ${clig ? 1 : 0}`;
+    span.style.fontFeatureSettings =
+      `"liga" ${liga ? 1 : 0}, "clig" ${clig ? 1 : 0}, "ss09" ${ss09 ? 1 : 0}`;
     span.textContent = text;
     document.body.append(span);
     const width = span.getBoundingClientRect().width;
@@ -114,6 +130,7 @@
     els.tbodyPos.replaceChildren();
     els.tbodyNeg.replaceChildren();
     els.tbodyGem.replaceChildren();
+    els.tbodySilent.replaceChildren();
     report = [];
 
     if (!document.fonts || typeof document.fonts.load !== "function") {
@@ -121,6 +138,7 @@
       els.scorePos.textContent = "—";
       els.scoreNeg.textContent = "—";
       els.scoreGem.textContent = "—";
+      els.scoreSilent.textContent = "—";
       els.run.disabled = false;
       return;
     }
@@ -195,28 +213,52 @@
       report.push(`${ok ? "OK   " : "ÉCHEC"} doublage ${word} : ${fmtPct(delta)}`);
     }
 
+    let silentPass = 0;
+    for (const [word, letter] of SILENT) {
+      const on = measure(`${word} `, true, true, true);
+      const off = measure(`${word} `, true, true, false);
+      const delta = drop(on, off);
+      const ok = available && delta >= 0.02;
+      if (ok) silentPass += 1;
+      addRow(
+        els.tbodySilent,
+        [
+          ["td", "word", `${word}\u00A0`],
+          ["td", "sound", letter],
+          ["td", "measure-line", `${fmtPx(on)} / ${fmtPx(off)}`],
+          ["td", "measure-line", fmtPct(delta)],
+        ],
+        ok,
+      );
+      report.push(`${ok ? "OK   " : "ÉCHEC"} lettre muette ${word} : ${fmtPct(delta)}`);
+    }
+
     lastSummary = {
       pos: `${posPass}/${positives.length}`,
       neg: `${negPass}/${NEGATIVE.length}`,
       gem: `${gemPass}/${DOUBLING.length}`,
+      silent: `${silentPass}/${SILENT.length}`,
     };
     els.scorePos.textContent = lastSummary.pos;
     els.scoreNeg.textContent = lastSummary.neg;
     els.scoreGem.textContent = lastSummary.gem;
+    els.scoreSilent.textContent = lastSummary.silent;
 
     if (available) {
       const allOk =
         posPass === positives.length &&
         negPass === NEGATIVE.length &&
-        gemPass === DOUBLING.length;
+        gemPass === DOUBLING.length &&
+        silentPass === SILENT.length;
       const failures =
         positives.length - posPass +
         (NEGATIVE.length - negPass) +
-        (DOUBLING.length - gemPass);
+        (DOUBLING.length - gemPass) +
+        (SILENT.length - silentPass);
       setStatus(
         allOk ? "ok" : "error",
         allOk
-          ? `Police chargée : ${lastSummary.pos} ligatures, ${lastSummary.neg} blocages, ${lastSummary.gem} doublages.`
+          ? `Police chargée : ${lastSummary.pos} ligatures, ${lastSummary.neg} blocages, ${lastSummary.gem} doublages, ${lastSummary.silent} muettes.`
           : `Police chargée, mais ${failures} test${failures > 1 ? "s" : ""} échoue${failures > 1 ? "nt" : ""}.`,
       );
     } else {
@@ -263,6 +305,7 @@
       `Ligatures : ${lastSummary.pos}`,
       `Blocages : ${lastSummary.neg}`,
       `Doublages : ${lastSummary.gem}`,
+      `Lettres muettes : ${lastSummary.silent}`,
       `Navigateur : ${navigator.userAgent}`,
       "",
       ...report,

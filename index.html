@@ -32,6 +32,10 @@
         <input type="checkbox" id="gem" checked>
         <span>Doublage</span>
       </label>
+      <label class="switch" title="Lettres muettes finales en exposant (ss09)">
+        <input type="checkbox" id="silent" checked>
+        <span>Muettes</span>
+      </label>
       <label class="range">
         <span>Corps <output id="size-value">28</output> px</span>
         <input type="range" id="size" min="16" max="64" value="28">
@@ -114,8 +118,15 @@
           <span class="mono">ch</span> se lie partout, y compris dans
           <em>chrétien</em> et <em>chœur</em> où il note /k/.</li>
         <li><strong>Le doublage est marqué.</strong> <em>bonne</em> s'écrit
-          avec un seul <span class="mono">n</span> et une barre de gémination ;
+          avec un seul <span class="mono">n</span> et deux points de gémination ;
           la bascule «&nbsp;Doublage&nbsp;» retrouve les deux lettres.</li>
+        <li><strong>Les lettres muettes sont optionnelles.</strong>
+          <em>chat</em> met le <span class="mono">t</span> final en exposant,
+          <em>grand</em> le <span class="mono">d</span>, <em>maisons</em> le
+          <span class="mono">s</span>. La couche <span class="mono">ss09</span>
+          est heuristique : <em>sens</em>, <em>net</em>, <em>donc</em>,
+          <em>cap</em>, <em>index</em> sont des exceptions. La bascule
+          «&nbsp;Muettes&nbsp;» la coupe.</li>
         <li><strong>Les majuscules ne sont pas traitées.</strong> La table ne
           couvre que les bas de casse.</li>
       </ul>
@@ -124,7 +135,7 @@
 
   <footer>
     <p>
-      <strong>Lig-FR</strong> 0.2 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
+      <strong>Lig-FR</strong> 0.3 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
       (SIL OFL 1.1). Le code du projet est sous licence MIT.
       <a href="https://github.com/stephanedenis/lig-fr">Code source</a>.
     </p>

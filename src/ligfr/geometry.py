@@ -247,23 +247,16 @@ def union_glyph(glyph_set, sequence: tuple[str, ...], offsets: list[int], glyf):
     return glyph
 
 
-def capsule(x0: float, x1: float, y: float, thickness: float) -> list[tuple[float, float]]:
-    """Contour d'une barre à extrémités arrondies."""
+def draw_dot(pen, cx: float, cy: float, diameter: float, segments: int = 16) -> None:
+    """Un point plein, approché par un polygone régulier."""
     import math
 
-    radius = thickness / 2
-    points: list[tuple[float, float]] = []
-    for index in range(13):
-        angle = -math.pi / 2 + index * math.pi / 12
-        points.append((x1 + radius * math.cos(angle), y + radius * math.sin(angle)))
-    for index in range(13):
-        angle = math.pi / 2 + index * math.pi / 12
-        points.append((x0 + radius * math.cos(angle), y + radius * math.sin(angle)))
-    return points
-
-
-def draw_capsule(pen, x0: float, x1: float, y: float, thickness: float) -> None:
-    points = capsule(x0, x1, y, thickness)
+    radius = diameter / 2
+    points = [
+        (cx + radius * math.cos(2 * math.pi * index / segments),
+         cy + radius * math.sin(2 * math.pi * index / segments))
+        for index in range(segments)
+    ]
     pen.moveTo(points[0])
     for point in points[1:]:
         pen.lineTo(point)
