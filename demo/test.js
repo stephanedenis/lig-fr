@@ -6,6 +6,22 @@
   const NEGATIVE_MAX_DELTA = 0.02;
 
   // Mots qui contiennent une séquence trompeuse : la largeur ne doit pas bouger.
+  const DOUBLING = [
+    ["bonne", "nn"],
+    ["année", "nn"],
+    ["femme", "mm"],
+    ["pomme", "mm"],
+    ["ville", "ll"],
+    ["appeler", "pp"],
+    ["arriver", "rr"],
+    ["addition", "dd"],
+    ["abbaye", "bb"],
+    ["accident", "cc"],
+    ["affaire", "ff"],
+    ["jazz", "zz"],
+    ["attendre", "tt"],
+  ];
+
   const NEGATIVE = [
     ["anne", "an devant n"],
     ["année", "an devant n"],
@@ -28,10 +44,12 @@
     statusText: $("status-text"),
     scorePos: $("score-pos"),
     scoreNeg: $("score-neg"),
+    scoreGem: $("score-gem"),
     run: $("run"),
     copy: $("copy"),
     tbodyPos: $("tbody-pos"),
     tbodyNeg: $("tbody-neg"),
+    tbodyGem: $("tbody-gem"),
     probe: $("probe"),
     probeOn: $("probe-on"),
     probeOff: $("probe-off"),
@@ -43,13 +61,13 @@
 
   let available = false;
   let report = [];
-  let lastSummary = { pos: "—", neg: "—" };
+  let lastSummary = { pos: "—", neg: "—", gem: "—" };
   let probeTimer = 0;
 
-  const measure = (text, liga) => {
+  const measure = (text, liga = 1, clig = 1) => {
     const span = document.createElement("span");
     span.className = "measure";
-    span.style.fontFeatureSettings = `"liga" ${liga ? 1 : 0}`;
+    span.style.fontFeatureSettings = `"liga" ${liga ? 1 : 0}, "clig" ${clig ? 1 : 0}`;
     span.textContent = text;
     document.body.append(span);
     const width = span.getBoundingClientRect().width;
@@ -95,12 +113,14 @@
     setStatus("loading", "Chargement de la police…");
     els.tbodyPos.replaceChildren();
     els.tbodyNeg.replaceChildren();
+    els.tbodyGem.replaceChildren();
     report = [];
 
     if (!document.fonts || typeof document.fonts.load !== "function") {
       setStatus("error", "Ce navigateur n'expose pas l'API FontFaceSet : test impossible.");
       els.scorePos.textContent = "—";
       els.scoreNeg.textContent = "—";
+      els.scoreGem.textContent = "—";
       els.run.disabled = false;
       return;
     }
@@ -155,21 +175,48 @@
       report.push(`${ok ? "OK   " : "ÉCHEC"} blocage ${word} : ${fmtPct(delta)}`);
     }
 
+    let gemPass = 0;
+    for (const [word, label] of DOUBLING) {
+      const on = measure(word, true, true);
+      const off = measure(word, true, false);
+      const delta = drop(on, off);
+      const ok = available && delta >= 0.03;
+      if (ok) gemPass += 1;
+      addRow(
+        els.tbodyGem,
+        [
+          ["td", "word", word],
+          ["td", "", label],
+          ["td", "measure-line", `${fmtPx(on)} / ${fmtPx(off)}`],
+          ["td", "measure-line", fmtPct(delta)],
+        ],
+        ok,
+      );
+      report.push(`${ok ? "OK   " : "ÉCHEC"} doublage ${word} : ${fmtPct(delta)}`);
+    }
+
     lastSummary = {
       pos: `${posPass}/${positives.length}`,
       neg: `${negPass}/${NEGATIVE.length}`,
+      gem: `${gemPass}/${DOUBLING.length}`,
     };
     els.scorePos.textContent = lastSummary.pos;
     els.scoreNeg.textContent = lastSummary.neg;
+    els.scoreGem.textContent = lastSummary.gem;
 
     if (available) {
-      const allOk = posPass === positives.length && negPass === NEGATIVE.length;
+      const allOk =
+        posPass === positives.length &&
+        negPass === NEGATIVE.length &&
+        gemPass === DOUBLING.length;
       const failures =
-        positives.length - posPass + (NEGATIVE.length - negPass);
+        positives.length - posPass +
+        (NEGATIVE.length - negPass) +
+        (DOUBLING.length - gemPass);
       setStatus(
         allOk ? "ok" : "error",
         allOk
-          ? `Police chargée : ${lastSummary.pos} ligatures, ${lastSummary.neg} blocages.`
+          ? `Police chargée : ${lastSummary.pos} ligatures, ${lastSummary.neg} blocages, ${lastSummary.gem} doublages.`
           : `Police chargée, mais ${failures} test${failures > 1 ? "s" : ""} échoue${failures > 1 ? "nt" : ""}.`,
       );
     } else {
@@ -215,6 +262,7 @@
       `Police chargée : ${available ? "oui" : "non"}`,
       `Ligatures : ${lastSummary.pos}`,
       `Blocages : ${lastSummary.neg}`,
+      `Doublages : ${lastSummary.gem}`,
       `Navigateur : ${navigator.userAgent}`,
       "",
       ...report,

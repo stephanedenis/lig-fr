@@ -4,14 +4,16 @@ Le script :
 
 1. instancie la variable Inter à ``wght=400`` et ``opsz=14`` ;
 2. renomme la famille en ``Lig-FR`` (la police reste sous SIL OFL 1.1) ;
-3. crée les glyphes liés (``ph.liga``, ``eau.liga``…) par composition des
-   lettres de base, avec un léger recouvrement ;
-4. ajoute des doublons ``n.nonnasal`` / ``m.nonnasal`` et une passe
+3. compose les glyphes liés (``ph.liga``, ``eau.liga``…) en superposant les
+   hampes au contact et en fusionnant les contours (union booléenne) ;
+4. traite le doublage des consonnes (``nn``, ``mm``, ``ll``, ``ss``…) par une
+   marque de gémination, dans la fonction ``clig`` ;
+5. ajoute des doublons ``n.nonnasal`` / ``m.nonnasal`` et une passe
    contextuelle qui empêche la ligature des nasales quand elles ne sont pas
    nasales (``anne``, ``animal``, ``bonne``, ``bon ami``…) ;
-5. compile la fonction OpenType ``liga`` ;
-6. sous-ensemble la police au latin, aux accents et à la ponctuation française ;
-7. écrit ``dist/LigFR-Regular.ttf`` et ``dist/LigFR-Regular.woff2``.
+6. compile les fonctions OpenType ``clig`` et ``liga`` ;
+7. sous-ensemble la police au latin, aux accents et à la ponctuation française ;
+8. écrit ``dist/LigFR-Regular.ttf`` et ``dist/LigFR-Regular.woff2``.
 """
 
 from __future__ import annotations
@@ -23,6 +25,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
@@ -30,7 +34,16 @@ from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.otTables import FeatureRecord
 from fontTools.varLib.instancer import instantiateVariableFont
 
-from .table import LIGATURES, Ligature, overlap_for, sorted_for_feature
+from .geometry import Geometry, draw_capsule, overlap_offsets, stem_offsets, union_glyph
+from .table import (
+    GEMINATION,
+    GEMINATION_GAP,
+    GEMINATION_THICKNESS,
+    LIGATURES,
+    OVERLAP,
+    sorted_for_feature,
+    uses_stem_join,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
@@ -38,7 +51,7 @@ DIST = ROOT / "dist"
 
 FAMILY = "Lig-FR"
 STYLE = "Regular"
-VERSION = "0.100"
+VERSION = "0.200"
 PS_NAME = "LigFR-Regular"
 
 #: Glyphes considérés comme des voyelles pour le blocage des nasales.
@@ -73,6 +86,7 @@ UNICODE_RANGES = (
 LAYOUT_FEATURES = [
     "ccmp",
     "locl",
+    "clig",
     "liga",
     "calt",
     "dlig",
@@ -172,23 +186,74 @@ def _add_composite(font: TTFont, name: str, parts: list[tuple[str, int]]) -> Non
 
 
 def add_ligature_glyphs(font: TTFont) -> None:
-    """Compose chaque ligature en soudant les lettres par recouvrement."""
+    """Compose les ligatures : hampes superposées, contours fusionnés."""
     glyf = font["glyf"]
     hmtx = font["hmtx"]
+    glyph_set = font.getGlyphSet()
+    x_height = font["OS/2"].sxHeight
+    geometries: dict[str, Geometry] = {}
+
+    def geometry(name: str) -> Geometry:
+        if name not in geometries:
+            if name not in glyf:
+                raise KeyError(f"glyphe de base absent d'Inter : {name}")
+            geometries[name] = Geometry(glyph_set, name, x_height)
+        return geometries[name]
+
     for lig in LIGATURES:
-        glyph_name = lig.glyph
-        overlap = overlap_for(lig)
-        parts: list[tuple[str, int]] = []
-        x = 0
-        for index, base_name in enumerate(lig.sequence):
-            if base_name not in glyf:
-                raise KeyError(f"glyphe de base absent d'Inter : {base_name}")
-            if index:
-                previous = lig.sequence[index - 1]
-                x = x + (glyf[previous].xMax - glyf[base_name].xMin) - overlap
-            parts.append((base_name, x))
-        _add_composite(font, glyph_name, parts)
-        hmtx[glyph_name] = (x + hmtx[lig.sequence[-1]][0], glyf[glyph_name].xMin)
+        for name in lig.sequence:
+            geometry(name)
+        offsets = None
+        if uses_stem_join(lig):
+            offsets = stem_offsets(lig.sequence, geometries)
+        if offsets is None:
+            offsets = overlap_offsets(glyf, lig.sequence, OVERLAP)
+        glyph = union_glyph(glyph_set, lig.sequence, offsets, glyf)
+        glyf[lig.glyph] = glyph
+        hmtx[lig.glyph] = (
+            offsets[-1] + hmtx[lig.sequence[-1]][0],
+            glyph.xMin,
+        )
+
+
+def _geminated_glyph(font: TTFont, letter: str):
+    """Lettre + barre de gémination (sous la lettre, ou au-dessus)."""
+    glyf = font["glyf"]
+    glyph_set = font.getGlyphSet()
+    pen = TTGlyphPen(None)
+    recording = DecomposingRecordingPen(glyph_set)
+    glyph_set[letter].draw(recording)
+    recording.replay(pen)
+
+    advance = font["hmtx"][letter][0]
+    x_height = font["OS/2"].sxHeight
+    descender = glyf[letter].yMin < -120
+    if descender:
+        center_y = x_height + GEMINATION_GAP + GEMINATION_THICKNESS / 2
+    else:
+        center_y = -GEMINATION_GAP - GEMINATION_THICKNESS / 2
+
+    width = min(0.55 * advance, 640)
+    x0 = advance / 2 - width / 2
+    x1 = advance / 2 + width / 2
+    draw_capsule(pen, x0, x1, center_y, GEMINATION_THICKNESS)
+
+    glyph = pen.glyph()
+    glyph.recalcBounds(glyf)
+    return glyph
+
+
+def add_gemination_glyphs(font: TTFont) -> None:
+    """Crée ``n.gem``, ``m.gem``… pour le doublage des consonnes."""
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    for letter in GEMINATION:
+        if letter not in glyf:
+            raise KeyError(f"lettre absente d'Inter : {letter}")
+        name = f"{letter}.gem"
+        glyph = _geminated_glyph(font, letter)
+        glyf[name] = glyph
+        hmtx[name] = (hmtx[letter][0], glyph.xMin)
 
 
 def add_non_nasal_duplicates(font: TTFont) -> None:
@@ -203,9 +268,21 @@ def feature_text() -> str:
         f"  sub {' '.join(lig.sequence)} by {lig.glyph};"
         for lig in sorted_for_feature()
     )
+    gemination_rules = "\n".join(
+        f"  sub {letter} {letter} by {letter}.gem;" for letter in GEMINATION
+    )
     return f"""\
 languagesystem DFLT dflt;
 languagesystem latn dflt;
+
+# Doublage des consonnes : nn, mm, ll… deviennent une lettre + marque.
+lookup GEMINATION {{
+{gemination_rules}
+}} GEMINATION;
+
+feature clig {{
+  lookup GEMINATION;
+}} clig;
 
 # Empêche la ligature des nasales quand elles ne sont pas nasales :
 #   ane, animal, année, banane, bonne, bon ami  -> pas de ligature
@@ -233,6 +310,7 @@ def _prepare_font(base_font: Path) -> TTFont:
     rename(font)
     add_non_nasal_duplicates(font)
     add_ligature_glyphs(font)
+    add_gemination_glyphs(font)
     # Les glyphes ajoutés ont été enregistrés dans l'ordre ; on force la
     # reconstruction du cache inverse utilisé par feaLib.
     font.setGlyphOrder(list(font.getGlyphOrder()))
@@ -258,21 +336,20 @@ def _remap_lookup_records(obj, base: int, seen: set[int] | None = None) -> None:
             _remap_lookup_records(value, base, seen)
 
 
-def merge_liga(destination: TTFont, source: TTFont) -> None:
-    """Fusionne la fonction ``liga`` compilée dans le GSUB d'origine.
+def merge_features(destination: TTFont, source: TTFont, tags: tuple[str, ...]) -> None:
+    """Fusionne des fonctions compilées dans le GSUB d'origine.
 
     feaLib reconstruit la table GSUB à partir du code FEA et laisse tomber les
-    tables GPOS/GDEF d'Inter (crénage, accents). On compile donc la fonction
-    dans un jumeau, puis on l'ajoute aux lookups existants.
+    tables GPOS/GDEF d'Inter (crénage, accents). On compile donc les fonctions
+    dans un jumeau, puis on les ajoute aux lookups existants.
     """
     dst = destination["GSUB"].table
     src = source["GSUB"].table
 
-    record = next(
-        (r for r in src.FeatureList.FeatureRecord if r.FeatureTag == "liga"), None
-    )
-    if record is None:
-        raise RuntimeError("la fonction liga n'a pas été compilée")
+    records = [r for r in src.FeatureList.FeatureRecord if r.FeatureTag in tags]
+    found = {record.FeatureTag for record in records}
+    if found != set(tags):
+        raise RuntimeError(f"fonctions non compilées : {set(tags) - found}")
 
     first_lookup = len(dst.LookupList.Lookup)
     for lookup in src.LookupList.Lookup:
@@ -280,18 +357,20 @@ def merge_liga(destination: TTFont, source: TTFont) -> None:
     dst.LookupList.LookupCount = len(dst.LookupList.Lookup)
 
     # Les contextuelles référencent une lookup imbriquée : on décale toutes
-    # les références des lookups ajoutées avant de les accrocher à la feature.
+    # les références des lookups ajoutées avant de les accrocher aux fonctions.
     for lookup in dst.LookupList.Lookup[first_lookup:]:
         _remap_lookup_records(lookup, first_lookup)
 
-    feature = FeatureRecord()
-    feature.FeatureTag = "liga"
-    feature.Feature = copy.deepcopy(record.Feature)
-    feature.Feature.LookupListIndex = [
-        first_lookup + index for index in record.Feature.LookupListIndex
-    ]
-    feature_index = len(dst.FeatureList.FeatureRecord)
-    dst.FeatureList.FeatureRecord.append(feature)
+    feature_indices = []
+    for record in records:
+        feature = FeatureRecord()
+        feature.FeatureTag = record.FeatureTag
+        feature.Feature = copy.deepcopy(record.Feature)
+        feature.Feature.LookupListIndex = [
+            first_lookup + index for index in record.Feature.LookupListIndex
+        ]
+        feature_indices.append(len(dst.FeatureList.FeatureRecord))
+        dst.FeatureList.FeatureRecord.append(feature)
     dst.FeatureList.FeatureCount = len(dst.FeatureList.FeatureRecord)
 
     for script_record in dst.ScriptList.ScriptRecord:
@@ -303,9 +382,10 @@ def merge_liga(destination: TTFont, source: TTFont) -> None:
             lang_systems.append(script.DefaultLangSys)
         lang_systems.extend(lang.LangSys for lang in script.LangSysRecord)
         for lang_sys in lang_systems:
-            if feature_index not in lang_sys.FeatureIndex:
-                lang_sys.FeatureIndex.append(feature_index)
-                lang_sys.FeatureIndex.sort()
+            for feature_index in feature_indices:
+                if feature_index not in lang_sys.FeatureIndex:
+                    lang_sys.FeatureIndex.append(feature_index)
+            lang_sys.FeatureIndex.sort()
             lang_sys.FeatureCount = len(lang_sys.FeatureIndex)
 
 
@@ -336,7 +416,7 @@ def build(
     # pour conserver GPOS/GDEF (crénage, accents) d'Inter.
     twin = _prepare_font(base_font)
     addOpenTypeFeaturesFromString(twin, feature_text())
-    merge_liga(font, twin)
+    merge_features(font, twin, ("clig", "liga"))
 
     if do_subset:
         subset(font)

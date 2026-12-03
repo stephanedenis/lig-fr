@@ -66,14 +66,25 @@ LIGATURES: tuple[Ligature, ...] = (
     Ligature("um", ("u", "m"), "œ̃", "parfum"),
 )
 
-# Recouvrement des lettres à l'intérieur d'un glyphe lié, en unités de police
-# (Inter : 2048 unités/em). Un léger recouvrement suffit à souder les lettres ;
-# les triples graphèmes sont un peu moins serrés pour rester lisibles.
-OVERLAP = 45
-OVERLAP_TRIPLE = 40
+# Lettres dont la ligature se compose en **superposant les hampes** : le a et le
+# n partagent alors une seule barre verticale, le u et le n aussi, etc. Les
+# autres ligatures utilisent un recouvrement de boîtes englobantes.
+STEM_JOINS = frozenset(
+    {"gn", "au", "ai", "an", "am", "in", "im", "ain", "aim", "un", "um"}
+)
 
-# Surcharges ponctuelles, à ajuster après contrôle du rendu.
-OVERLAP_OVERRIDES: dict[str, int] = {}
+# Recouvrement des lettres sans hampe commune, en unités de police
+# (Inter : 2048 unités/em). 120 soude franchement sans fermer les contre-formes.
+OVERLAP = 120
+
+# Consonnes dont le doublage est traité par une marque de gémination :
+# nn, mm, ll, ss, tt, pp, rr, bb, cc, dd, ff, gg, zz.
+GEMINATION = "bcdfglmnprstz"
+
+# Épaisseur de la barre de gémination (sous la lettre, ou au-dessus pour les
+# descendantes comme p, q, g).
+GEMINATION_THICKNESS = 110
+GEMINATION_GAP = 70
 
 
 def by_grapheme() -> dict[str, Ligature]:
@@ -85,7 +96,5 @@ def sorted_for_feature() -> list[Ligature]:
     return sorted(LIGATURES, key=lambda lig: (-len(lig.sequence), lig.grapheme))
 
 
-def overlap_for(lig: Ligature) -> int:
-    if lig.grapheme in OVERLAP_OVERRIDES:
-        return OVERLAP_OVERRIDES[lig.grapheme]
-    return OVERLAP if len(lig.sequence) == 2 else OVERLAP_TRIPLE
+def uses_stem_join(lig: Ligature) -> bool:
+    return lig.grapheme in STEM_JOINS

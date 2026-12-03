@@ -28,6 +28,10 @@
         <input type="checkbox" id="liga" checked>
         <span>Ligatures</span>
       </label>
+      <label class="switch">
+        <input type="checkbox" id="gem" checked>
+        <span>Doublage</span>
+      </label>
       <label class="range">
         <span>Corps <output id="size-value">28</output> px</span>
         <input type="range" id="size" min="16" max="64" value="28">
@@ -42,8 +46,8 @@
     <section class="specimen" aria-label="Spécimen">
       <div class="specimen-text" id="sample" contenteditable="true" spellcheck="false">
         Le chat de la voisine dort sur le toit. Les enfants chantent dans la
-        montagne et le beau temps revient. Un pain, un vin, un parfum&nbsp;:
-        tout un poème français.
+        montagne et le beau temps revient. Une bonne année commence&nbsp;: un
+        pain, un vin, un parfum, tout un poème français.
       </div>
       <p class="hint">Texte modifiable. Les ligatures se recalculent à la frappe.</p>
     </section>
@@ -109,6 +113,9 @@
         <li><strong>Les exceptions grecques restent à la main.</strong>
           <span class="mono">ch</span> se lie partout, y compris dans
           <em>chrétien</em> et <em>chœur</em> où il note /k/.</li>
+        <li><strong>Le doublage est marqué.</strong> <em>bonne</em> s'écrit
+          avec un seul <span class="mono">n</span> et une barre de gémination ;
+          la bascule «&nbsp;Doublage&nbsp;» retrouve les deux lettres.</li>
         <li><strong>Les majuscules ne sont pas traitées.</strong> La table ne
           couvre que les bas de casse.</li>
       </ul>
@@ -117,7 +124,7 @@
 
   <footer>
     <p>
-      <strong>Lig-FR</strong> 0.1 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
+      <strong>Lig-FR</strong> 0.2 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
       (SIL OFL 1.1). Le code du projet est sous licence MIT.
       <a href="https://github.com/stephanedenis/lig-fr">Code source</a>.
     </p>

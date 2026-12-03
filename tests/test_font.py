@@ -14,7 +14,7 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
 from ligfr.build import DEMO_HEADER, build, demo_js
-from ligfr.table import LIGATURES
+from ligfr.table import GEMINATION, LIGATURES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -84,7 +84,7 @@ def test_ligature_is_narrower(shaper: Shaper, lig) -> None:
     "word, expected",
     [
         ("beau", ["b", "eau.liga"]),
-        ("aussi", ["au.liga", "s", "s", "i"]),
+        ("aussi", ["au.liga", "s.gem", "i"]),
         ("pain", ["p", "ain.liga"]),
         ("plein", ["p", "l", "ein.liga"]),
         ("faim", ["f", "aim.liga"]),
@@ -156,7 +156,12 @@ def test_liaison_blocks_nasal(shaper: Shaper) -> None:
 
 def test_ligatures_can_be_disabled(shaper: Shaper) -> None:
     assert shaper.shape("phare", liga=False) == ["p", "h", "a", "r", "e"]
-    assert shaper.shape("anne", liga=False) == ["a", "n", "n", "e"]
+    assert shaper.shape("anne", features={"clig": False, "liga": False}) == [
+        "a",
+        "n",
+        "n",
+        "e",
+    ]
 
 
 def test_uppercase_is_untouched(shaper: Shaper) -> None:
@@ -165,7 +170,12 @@ def test_uppercase_is_untouched(shaper: Shaper) -> None:
 
 
 def test_no_nasal_glyph_leaks_when_disabled(shaper: Shaper) -> None:
-    assert shaper.shape("anne", liga=False) == ["a", "n", "n", "e"]
+    assert shaper.shape("anne", features={"clig": False, "liga": False}) == [
+        "a",
+        "n",
+        "n",
+        "e",
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -181,12 +191,64 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.1, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.2, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
     """Sans réglage explicite, HarfBuzz active liga : c'est le comportement web."""
     assert shaper.shape("phare", features={}) == ["ph.liga", "a", "r", "e"]
+
+
+def test_clig_feature_exists(font: TTFont) -> None:
+    tags = {
+        record.FeatureTag
+        for record in font["GSUB"].table.FeatureList.FeatureRecord
+    }
+    assert "clig" in tags
+
+
+GEMINATED = {
+    "anne": ["a", "n.gem", "e"],
+    "année": ["a", "n.gem", "eacute", "e"],
+    "bonne": ["b", "o", "n.gem", "e"],
+    "femme": ["f", "e", "m.gem", "e"],
+    "pomme": ["p", "o", "m.gem", "e"],
+    "ville": ["v", "i", "l.gem", "e"],
+    "appeler": ["a", "p.gem", "e", "l", "e", "r"],
+    "arriver": ["a", "r.gem", "i", "v", "e", "r"],
+    "addition": ["a", "d.gem", "i", "t", "i", "on.liga"],
+    "abbaye": ["a", "b.gem", "a", "y", "e"],
+    "accident": ["a", "c.gem", "i", "d", "en.liga", "t"],
+    "affaire": ["a", "f.gem", "ai.liga", "r", "e"],
+    "jazz": ["j", "a", "z.gem"],
+    "attendre": ["a", "t.gem", "en.liga", "d", "r", "e"],
+}
+
+
+@pytest.mark.parametrize("word, expected", GEMINATED.items(), ids=GEMINATED.keys())
+def test_gemination_is_default(shaper: Shaper, word: str, expected: list[str]) -> None:
+    assert shaper.shape(word, features={}) == expected
+
+
+def test_gemination_can_be_disabled(shaper: Shaper) -> None:
+    assert shaper.shape("bonne", features={"clig": False}) == [
+        "b",
+        "o",
+        "n.nonnasal",
+        "n",
+        "e",
+    ]
+
+
+def test_gemination_glyph_placement(font: TTFont) -> None:
+    glyf = font["glyf"]
+    assert glyf["n.gem"].yMin < glyf["n"].yMin
+    assert glyf["p.gem"].yMax > glyf["p"].yMax
+
+
+def test_single_consonant_is_untouched(shaper: Shaper) -> None:
+    shaped = shaper.shape("animal")
+    assert not any(name.endswith(".gem") for name in shaped)
 
 
 def test_kerning_is_preserved(font: TTFont) -> None:
@@ -221,12 +283,13 @@ def test_liga_feature_exists(font: TTFont) -> None:
     assert "liga" in tags
 
 
-def test_ligature_glyphs_are_composites(font: TTFont) -> None:
+def test_ligature_glyphs_are_simple_after_union(font: TTFont) -> None:
+    """Les contours sont fusionnés : pas de composants superposés."""
     glyf = font["glyf"]
     for lig in LIGATURES:
         glyph = glyf[lig.glyph]
-        assert glyph.numberOfContours == -1, lig.glyph
-        assert [component.glyphName for component in glyph.components]
+        assert glyph.numberOfContours > 0, lig.glyph
+        assert not getattr(glyph, "components", []), lig.glyph
 
 
 def test_ligature_glyphs_are_not_encoded(font: TTFont) -> None:
@@ -239,8 +302,10 @@ def test_all_ligature_glyphs_exist(font: TTFont) -> None:
     order = set(font.getGlyphOrder())
     for lig in LIGATURES:
         assert lig.glyph in order, lig.glyph
-        assert "n.nonnasal" in order
-        assert "m.nonnasal" in order
+    for letter in GEMINATION:
+        assert f"{letter}.gem" in order, letter
+    assert "n.nonnasal" in order
+    assert "m.nonnasal" in order
 
 
 def test_woff2_is_valid(built) -> None:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lig-fr"
-version = "0.1.0"
+version = "0.2.0"
 description = "Police web française à ligatures : un symbole, un son."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,7 @@ license = { text = "MIT pour le code, SIL OFL 1.1 pour la police" }
 dependencies = [
   "fonttools>=4.50",
   "brotli>=1.1",
+  "skia-pathops>=0.8",
 ]
 
 [project.optional-dependencies]

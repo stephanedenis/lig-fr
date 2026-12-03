@@ -108,18 +108,54 @@ celui d'Inter. C'est invisible à l'œil sur du texte latin.
 
 ## Dessin des ligatures
 
-Chaque ligature est un glyphe **composite** : les lettres de base sont posées
-avec un recouvrement de 45 unités (deux lettres) ou 40 (trois lettres), sur
-2048 unités/em. Ce choix a été calibré en rasterisant chaque ligature et en
-comptant ses composantes connexes et ses contre-formes :
+Chaque ligature est un **glyphe simple** dont les contours ont été fusionnés :
 
-- toutes les ligatures sont soudées en un seul bloc (le point du `i` reste
-  détaché, comme dans la lettre) ;
+1. **Hampes superposées.** Pour `an`, `am`, `ai`, `au`, `gn`, `in`, `im`, `ain`,
+   `aim`, `un`, `um`, la deuxième lettre est décalée pour que sa hampe gauche
+   ait le même axe que la hampe droite de la première. Les deux barres
+   n'en font plus qu'une ; `in` devient un `n` dont la hampe porte le point du
+   `i`, `an` un `a` dont la hampe porte l'arche du `n`.
+2. **Recouvrement mesuré.** Pour les autres paires — `ph`, `ch`, `qu`, `eau`,
+   `eu`, `ou`, `oi`, `on`, `om`, `œu`, `en`, `em`, `ei`, `ein` — les boîtes
+   englobantes se recouvrent de 120 unités (2048/em), ce qui soude franchement
+   sans fermer les contre-formes.
+3. **Union booléenne.** Les contours sont réunis avec skia-pathops. Le résultat
+   n'a plus de doubles traits ni de composants superposés : un seul contour,
+   des contre-formes propres.
+
+Le contrôle automatique compte les composantes connexes et les contre-formes :
+
+- toutes les ligatures sont soudées en un bloc (le point du `i` reste détaché) ;
 - les contre-formes fermées du `a`, du `o`, du `p`, du `q`, du `g` et du `œ`
-  sont conservées à 100 % de leur surface ;
-- les apertures du `e`, du `c` et du `œ` se ferment au contact de la hampe
-  suivante (`en`, `em`, `eu`, `œu`, `ch`). C'est le prix de la soudure, et le
-  signe distinctif de la fonte.
+  sont conservées à 100 % de leur surface quand les hampes sont superposées ;
+- la soudure peut fermer une aperture (`en`, `em`, `eu`, `œu`, `ch`) : la
+  contre-forme fermée devient alors un creux supplémentaire.
+
+## Le doublage des consonnes
+
+Une consonne doublée note un seul son : `nn` dans `bonne`, `mm` dans `femme`,
+`ll` dans `ville`. La fonction `clig` remplace la paire par **une lettre et une
+barre de gémination** :
+
+| Position | Lettres | Marque |
+|---|---|---|
+| sous la lettre | `b c d f l m n r s t z` | barre sous la ligne de base |
+| au-dessus | `g p q` | barre au-dessus de la hauteur d'x |
+
+Règles :
+
+- `sub n n by n.gem;` etc., une règle par consonne ;
+- `clig` passe **avant** `liga` : dans `bonne`, `nn` devient `n.gem`, donc
+  `on` ne peut plus se lier ; dans `femme`, `mm` devient `m.gem`, donc `em`
+  ne peut plus se lier ;
+- le doublage ne touche pas une consonne simple : `animal` garde son `n` et son
+  `m` ;
+- la barre est une **convention typographique du projet** : elle marque le
+  doublage orthographique, pas la durée. `ll` de `ville` et `ll` de `fille`
+  portent la même marque alors que les sons diffèrent.
+
+La fonction se désactive seule : `font-feature-settings: "clig" 0` retrouve
+`nn`, `mm`, `ll`… sans toucher aux ligatures.
 
 ## Ajouter un graphème
 
@@ -130,6 +166,9 @@ comptant ses composantes connexes et ses contre-formes :
 4. Contrôler le rendu : la ligature doit être soudée, plus étroite que la
    séquence nue, et ne pas fermer une contre-forme utile.
 5. Mettre à jour le README et, si le contexte change, ce document.
+6. Choisir la stratégie de soudure : ajouter le graphème à `STEM_JOINS` dans
+   `table.py` si les deux lettres ont une hampe au contact, sinon le
+   recouvrement de 120 unités s'applique.
 
 Les séquences plus longues sont compilées d'abord, et HarfBuzz choisit la plus
 longue au rendu : `ain` avant `ai`, `eau` avant `au`.

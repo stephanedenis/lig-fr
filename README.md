@@ -59,6 +59,26 @@ décide quelles séquences se lient — et lesquelles ne se lient pas.
 | `un` | /œ̃/ | brun | pas devant voyelle |
 | `um` | /œ̃/ | parfum | |
 
+## Le doublage des consonnes
+
+Une consonne doublée note un seul son. Lig-FR la réduit à **une lettre portant
+une marque de gémination** : une barre sous la lettre, ou au-dessus pour les
+descendantes (`p`, `q`, `g`). `bonne` s'écrit donc avec un seul `n` marqué,
+`femme` avec un seul `m`, `ville` avec un seul `l`.
+
+| Doublage | Exemple | Rendu |
+|---|---|---|
+| `nn` | bonne, année | un `n` marqué |
+| `mm` | femme, pomme | un `m` marqué |
+| `ll` | ville, elle | un `l` marqué |
+| `ss` | poisson, aussi | un `s` marqué |
+| `tt`, `pp`, `rr`, `bb`, `cc`, `dd`, `ff`, `gg`, `zz` | attendre, appeler, arriver, abbaye, accident, addition, affaire, aggraver, jazz | la consonne marquée |
+
+La marque est dans la fonction `clig`, active par défaut ; `clig 0` retrouve
+l'orthographe à deux lettres. Elle signale le **doublage orthographique**, pas
+une durée : le `ll` de `ville` et celui de `fille` sont marqués de la même
+façon.
+
 ## Utilisation
 
 ```css
@@ -71,17 +91,17 @@ décide quelles séquences se lient — et lesquelles ne se lient pas.
 
 .texte {
   font-family: "Lig-FR", system-ui, sans-serif;
-  font-feature-settings: "liga" 1; /* actif par défaut */
+  font-feature-settings: "liga" 1, "clig" 1; /* actif par défaut */
 }
 
-/* Pour lire sans ligatures */
+/* Pour lire sans ligatures ni doublage */
 .texte.sans-ligatures {
-  font-feature-settings: "liga" 0;
+  font-feature-settings: "liga" 0, "clig" 0;
 }
 ```
 
-Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` (40 Kio) et
-`LigFR-Regular.ttf` (111 Kio). La police est sous-ensemble au latin, aux accents
+Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` (42 Kio) et
+`LigFR-Regular.ttf` (117 Kio). La police est sous-ensemble au latin, aux accents
 français et à la ponctuation utile.
 
 Les ligatures sont une substitution de rendu. Le texte sélectionné, copié,
@@ -94,27 +114,33 @@ lettre.
 1. **Base.** [Inter](https://github.com/rsms/inter) est instanciée à
    `wght=400` et `opsz=14`, puis renommée `Lig-FR` (la police reste sous SIL
    OFL 1.1).
-2. **Glyphes liés.** Chaque ligature est un glyphe composite : les lettres de
-   base sont posées avec un léger recouvrement — 45 unités pour deux lettres,
-   40 pour trois, sur 2048 unités/em. Les contre-formes fermées (le `a`, le `o`,
-   le `p`…) sont conservées.
-3. **Fonction `liga`.** Vingt-cinq règles de substitution compilent en une
-   lookup `liga`, active par défaut dans les navigateurs. HarfBuzz choisit la
-   séquence la plus longue : `eau` avant `au`, `ain` avant `ai`.
-4. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
+2. **Hampes superposées.** Quand deux lettres ont une hampe verticale au
+   contact — `a`+`n`, `u`+`n`, `i`+`n`, `a`+`i`, `g`+`n`, `a`+`u`, `u`+`n` — la
+   seconde est décalée pour que les deux hampes aient le même axe. La soudure
+   devient **une seule barre** : `an`, `in`, `un` et `ai` partagent leur hampe.
+   Les autres paires utilisent un recouvrement de 120 unités (2048/em).
+3. **Contours fusionnés.** Les contours des lettres sont réunis par une
+   opération booléenne (skia-pathops). Plus de double trait, plus de composants
+   superposés : un seul contour, des contre-formes propres. Les contre-formes
+   fermées (`a`, `o`, `p`, `q`, `g`, `œ`) sont conservées ; la soudure peut en
+   revanche fermer une aperture (`en`, `ch`).
+4. **Fonction `liga`.** Vingt-cinq règles de substitution compilent en une
+   lookup `liga`, active par défaut. HarfBuzz choisit la séquence la plus
+   longue : `eau` avant `au`, `ain` avant `ai`.
+5. **Doublage.** La fonction `clig` remplace `nn`, `mm`, `ll`, `ss`… par une
+   lettre et sa barre de gémination. Elle passe **avant** `liga` : dans `bonne`,
+   `nn` devient `n` marqué, donc `on` ne peut plus se lier.
+6. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
    quand la consonne n'est pas nasale : devant une voyelle (`animal`, `une`),
    devant `n`/`m` (`année`, `bonne`, `femme`), et devant une voyelle de liaison
    (`bon ami`). La ligature ne peut alors plus se former. C'est ce qui distingue
    `grand` de `anne`, `champ` de `ami`, `bon` de `bonne`.
-5. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
-   combinants, la ponctuation et l'euro ; les 984 glyphes restants pèsent 40 Kio
+7. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
+   combinants, la ponctuation et l'euro ; les 997 glyphes restants pèsent 42 Kio
    en WOFF2.
-6. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
-   son glyphe, chaque blocage contextuel tient, chaque ligature est plus étroite
-   que la séquence nue.
-
-Les règles de contexte et leurs exceptions sont détaillées dans
-[`docs/phonologie.md`](docs/phonologie.md).
+8. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
+   son glyphe, chaque blocage contextuel tient, chaque doublage est traité,
+   chaque ligature est plus étroite que la séquence nue.
 
 ## Limites assumées
 
@@ -122,8 +148,13 @@ Les règles de contexte et leurs exceptions sont détaillées dans
   lettres restent des lettres ; le son n'est qu'un critère de sélection.
 - **La soudure ferme parfois une aperture.** Dans `en`, `em`, `eu`, `œu` et
   `ch`, la hampe de la consonne suivante ferme l'ouverture du `e` ou du `c`.
-  C'est la signature de la fusion ; le `c` de `chat` peut se lire comme un `o`
-  rapide, et c'est pour cela que les ligatures se désactivent d'un réglage.
+  La fusion peut alors ajouter une contre-forme (l'aperture fermée devient un
+  creux). C'est la signature de la fusion ; le `c` de `chat` peut se lire comme
+  un `o` rapide, et c'est pour cela que les ligatures se désactivent d'un
+  réglage.
+- **La barre de gémination est une convention.** Elle marque le doublage
+  orthographique, pas la durée phonétique : `ville` et `fille` portent la même
+  marque alors que leur `ll` ne se prononce pas pareil.
 - **Les exceptions grecques ne sont pas traitées.** `chrétien`, `chœur`,
   `technique` portent un `ch` dur ; `stagner` un `g`+`n`. Ils se lient quand
   même.
@@ -140,9 +171,11 @@ Les règles de contexte et leurs exceptions sont détaillées dans
 
 1. il attend `document.fonts.load` puis `document.fonts.check` ;
 2. pour chaque mot, il mesure la largeur du texte avec `font-feature-settings:
-   "liga" 1` et avec `"liga" 0` ;
-3. une ligature doit réduire la largeur d'au moins 3 %, un blocage doit la
-   laisser stable à 2 % près.
+   "liga" 1` / `"liga" 0`, et avec `"clig" 1` / `"clig" 0` pour le doublage ;
+3. une ligature ou un doublage doit réduire la largeur d'au moins 3 %, un
+   blocage doit la laisser stable à 2 % près.
+
+La page couvre 25 ligatures, 12 blocages et 13 doublages.
 
 La page affiche un tableau par catégorie, un score, un comparateur libre et un
 bouton « copier le rapport » (utile pour un rapport de bug). Elle est publiée
@@ -170,7 +203,7 @@ make check   # les deux
 ```
 
 La construction est reproductible : même Inter, même `table.py`, mêmes
-recouvrements, même police.
+stratégies de soudure, même police.
 
 ## Structure du dépôt
 
@@ -178,7 +211,8 @@ recouvrements, même police.
 assets/          Inter variable + licence OFL
 src/ligfr/
   table.py       la table des 25 graphèmes et des sons
-  build.py       instanciation, composites, GSUB, sous-ensemble
+  geometry.py    hampes, profils de bord, union des contours
+  build.py       instanciation, soudures, gémination, GSUB, sous-ensemble
 tools/build.py   point d'entrée
 tests/           tests de façonnage HarfBuzz
 demo/            page de démonstration (CSS, JS, données générées)

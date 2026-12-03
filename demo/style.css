@@ -19,6 +19,8 @@
   --radius: 16px;
   --max: 1080px;
   --size: 28px;
+  --liga: 1;
+  --clig: 1;
 }
 
 * { box-sizing: border-box; }
@@ -142,6 +144,7 @@ main {
 .specimen-text {
   font-family: "Lig-FR", Georgia, serif;
   font-size: var(--size);
+  font-feature-settings: "liga" var(--liga), "clig" var(--clig);
   line-height: 1.5;
   letter-spacing: 0.005em;
   outline: none;
@@ -277,8 +280,7 @@ footer p {
   color: var(--muted);
 }
 
-/* Bascule des ligatures : la police les a active par défaut. */
-body.liga-off .specimen-text { font-feature-settings: "liga" 0; }
+/* Les bascules écrivent --liga et --clig sur :root (voir demo/app.js). */
 
 @media (max-width: 640px) {
   .controls { gap: 0.9rem; }

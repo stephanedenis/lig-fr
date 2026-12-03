@@ -15,10 +15,11 @@
     <p class="eyebrow"><a href="index.html">← Lig-FR</a> · vérification</p>
     <h1 class="test-title">Tests navigateur</h1>
     <p class="lede">
-      Cette page vérifie que la police se charge et que chaque ligature se forme
-      <em>dans votre navigateur</em>. La méthode : mesurer la largeur du même mot
-      avec <code class="mono">"liga" 1</code> et <code class="mono">"liga" 0</code>.
-      Une ligature réduit la largeur ; un blocage doit laisser la largeur intacte.
+      Cette page vérifie que la police se charge, que chaque ligature se forme
+      et que le doublage des consonnes est traité <em>dans votre navigateur</em>.
+      La méthode : mesurer la largeur du même mot avec et sans la fonction
+      OpenType concernée. Une ligature ou un doublage réduit la largeur ; un
+      blocage doit la laisser intacte.
     </p>
     <div class="status-card" id="status" aria-live="polite">
       <span class="dot loading" id="status-dot"></span>
@@ -35,6 +36,10 @@
       <div class="score">
         <strong id="score-neg">—</strong>
         <span>blocages respectés</span>
+      </div>
+      <div class="score">
+        <strong id="score-gem">—</strong>
+        <span>doublages traités</span>
       </div>
       <div class="score score-action">
         <button id="run" class="button" type="button">Relancer</button>
@@ -90,7 +95,31 @@
     </section>
 
     <section>
-      <h2>3. Comparateur</h2>
+      <h2>3. Le doublage des consonnes</h2>
+      <p class="section-lede">
+        <code class="mono">nn</code>, <code class="mono">mm</code>,
+        <code class="mono">ll</code>, <code class="mono">ss</code>… deviennent
+        une lettre + marque de gémination. La largeur doit baisser quand
+        <code class="mono">clig</code> passe de 0 à 1.
+      </p>
+      <div class="table-wrap">
+        <table class="test-table">
+          <thead>
+            <tr>
+              <th scope="col">Mot</th>
+              <th scope="col">Doublage</th>
+              <th scope="col">Largeur 1 / 0</th>
+              <th scope="col">Écart</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-gem"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Comparateur</h2>
       <p class="section-lede">
         Tapez un mot ou une phrase : les deux rendus sont affichés et mesurés en
         direct.
@@ -117,14 +146,14 @@
     </section>
 
     <section>
-      <h2>4. Détails</h2>
+      <h2>5. Détails</h2>
       <dl class="details">
         <dt>Famille mesurée</dt>
         <dd id="detail-family">—</dd>
         <dt>Disponibilité</dt>
         <dd id="detail-check">—</dd>
         <dt>Méthode</dt>
-        <dd>64 px, <code class="mono">font-feature-settings</code> «&nbsp;liga&nbsp;» 1 / 0</dd>
+        <dd>64 px, <code class="mono">font-feature-settings</code> «&nbsp;liga&nbsp;» 1 / 0 et «&nbsp;clig&nbsp;» 1 / 0</dd>
         <dt>Navigateur</dt>
         <dd id="detail-ua" class="ua">—</dd>
       </dl>
