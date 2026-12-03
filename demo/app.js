@@ -16,14 +16,14 @@
     const liga = toggle.checked ? 1 : 0;
     const clig = gemination.checked ? 1 : 0;
     const calt = silent.checked ? 1 : 0;
-    const ss01 = historical.checked ? 1 : 0;
+    const ss09 = historical.checked ? 1 : 0;
     document.documentElement.style.setProperty("--liga", String(liga));
     document.documentElement.style.setProperty("--clig", String(clig));
     document.documentElement.style.setProperty("--calt", String(calt));
-    document.documentElement.style.setProperty("--ss01", String(ss01));
+    document.documentElement.style.setProperty("--ss09", String(ss09));
     document.documentElement.style.setProperty("--size", `${size.value}px`);
     if (specimen) {
-      specimen.style.fontFeatureSettings = `"liga" ${liga}, "clig" ${clig}, "calt" ${calt}, "ss01" ${ss01}`;
+      specimen.style.fontFeatureSettings = `"liga" ${liga}, "clig" ${clig}, "calt" ${calt}, "ss09" ${ss09}`;
     }
     sizeValue.textContent = size.value;
     try {

@@ -84,11 +84,11 @@ prononce), `gaz` (le `z` se prononce).
 
 ## Variante historique
 
-La fonction **`ss01`** remplace le `s` non final par le **s long** `ſ` :
+La fonction **`ss09`** remplace le `s` non final par le **s long** `ſ` :
 `maiſon`, `hiſtoire`, `sons` (le `s` final reste `s`). C'est le symbole que la
 typographie limitée a fait disparaître au profit du `s` court. L'option est
 disponible dans les deux fontes, se coupe par défaut, et s'active par
-`font-feature-settings: "ss01" 1` ou la bascule «&nbsp;Histoire&nbsp;» de la
+`font-feature-settings: "ss09" 1` ou la bascule «&nbsp;Histoire&nbsp;» de la
 démo. Le `ss` doublé (`poisson`) n'est pas transformé.
 
 ## Le doublage des consonnes
@@ -184,7 +184,7 @@ la coupe.
 /* Variante historique : s long */
 .histoire {
   font-family: "Lig-FR", system-ui, sans-serif;
-  font-feature-settings: "liga" 1, "clig" 1, "ss01" 1;
+  font-feature-settings: "liga" 1, "clig" 1, "ss09" 1;
 }
 
 /* Pour lire sans ligatures, sans doublage ni exposants */

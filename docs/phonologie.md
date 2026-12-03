@@ -171,12 +171,12 @@ dans le contexte du blocage et à `blanc` son `c` après le `n`.
 
 ## Variante historique
 
-La fonction `ss01` remplace le `s` non final par le **s long** `ſ`. Elle est
+La fonction `ss09` remplace le `s` non final par le **s long** `ſ`. Elle est
 définie avant les ligatures pour que le `s` soit encore un glyphe de base dans
 son contexte : `maiſon`, `hiſtoire`, `sons` (le `s` final reste `s`). Le `ss`
 doublé est déjà devenu `s.gem` par `clig` et n'est pas transformé. C'est le
 symbole typographique que la généralisation du `s` court a effacé. Activer :
-`font-feature-settings: "ss01" 1`.
+`font-feature-settings: "ss09" 1`.
 
 ## Le doublage des consonnes
 
