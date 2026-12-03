@@ -46,6 +46,8 @@ LIGATURES: tuple[Ligature, ...] = (
     Ligature("au", ("a", "u"), "o", "aussi"),
     Ligature("ai", ("a", "i"), "ɛ", "maison"),
     Ligature("ei", ("e", "i"), "ɛ", "neige"),
+    Ligature("et", ("e", "t"), "e", "et", note="t final muet"),
+    Ligature("ez", ("e", "z"), "e", "nez", note="z final muet"),
     Ligature("eu", ("e", "u"), "ø", "deux"),
     Ligature("œu", ("oe", "u"), "ø", "cœur"),
     Ligature("ou", ("o", "u"), "u", "loup"),
@@ -69,6 +71,10 @@ LIGATURES: tuple[Ligature, ...] = (
 # Lettres dont la ligature se compose en **superposant les hampes** : le a et le
 # n partagent alors une seule barre verticale, le u et le n aussi, etc. Les
 # autres ligatures utilisent un recouvrement de boîtes englobantes.
+#: Ligatures contextuelles : elles ne se forment qu'en fin de mot (devant une
+#: espace ou une ponctuation) et passent par des règles dédiées.
+CONTEXTUAL = frozenset({"et", "ez"})
+
 STEM_JOINS = frozenset(
     {"gn", "au", "ai", "an", "am", "in", "im", "ain", "aim", "un", "um"}
 )
@@ -88,9 +94,11 @@ GEMINATION_DOT_SPACING = 300
 GEMINATION_GAP = 140
 
 # Fonte « Pile » : les lettres d'une ligature sont empilées verticalement,
-# réduites à 72 %, la dernière posée sur la ligne de base, la première en haut.
-STACK_SCALE = 0.72
-STACK_GAP = 40
+# réduites à 62 % et écartées. Les piles de deux lettres suivent la ligne du
+# haut (hauteur d'x) et dépassent sous la ligne de base ; les piles de trois
+# lettres restent posées sur la ligne de base et montent.
+STACK_SCALE = 0.62
+STACK_GAP = 80
 STACK_PADDING = 20
 
 # Lettres muettes passées en exposant par la fonction calt : e final, s, t, d,

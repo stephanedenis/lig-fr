@@ -39,6 +39,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 from .geometry import Geometry, draw_dot, overlap_offsets, stem_offsets, union_glyph
 from .table import (
+    CONTEXTUAL,
     GEMINATION,
     GEMINATION_DOT_DIAMETER,
     GEMINATION_DOT_SPACING,
@@ -58,13 +59,13 @@ BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
 DIST = ROOT / "dist"
 
 STYLE = "Regular"
-VERSION = "0.500"
+VERSION = "0.600"
 
 #: Métriques verticales de la fonte Pile : la pile la plus haute (trois lettres
 #: dont un i pointé) monte à ~2818 unités ; l'ascendante est fixée à 2900.
 STACK_ASCENDER = 2900
-STACK_DESCENDER = -500
-STACK_LINE_GAP = 100
+STACK_DESCENDER = -900
+STACK_LINE_GAP = 80
 
 
 @dataclass(frozen=True, slots=True)
@@ -270,13 +271,30 @@ def add_stacked_ligature_glyphs(font: TTFont) -> None:
         widths = [STACK_SCALE * hmtx[name][0] for name in lig.sequence]
         advance = round(max(widths) + 2 * STACK_PADDING)
         baselines = _stack_offsets(lig.sequence, glyf, STACK_SCALE, STACK_GAP)
+        if len(lig.sequence) == 2:
+            # Deux lettres : le haut de la pile suit la ligne d'x, le bas
+            # dépasse sous la ligne de base.
+            top = max(
+                baseline + STACK_SCALE * glyf[name].yMax
+                for name, baseline in zip(lig.sequence, baselines)
+            )
+            shift = font["OS/2"].sxHeight - top
+            baselines = [baseline + shift for baseline in baselines]
         top = max(
             baseline + STACK_SCALE * glyf[name].yMax
+            for name, baseline in zip(lig.sequence, baselines)
+        )
+        bottom = min(
+            baseline + STACK_SCALE * glyf[name].yMin
             for name, baseline in zip(lig.sequence, baselines)
         )
         if top > STACK_ASCENDER:
             raise ValueError(
                 f"{lig.grapheme} : pile de {top:.0f} unités > {STACK_ASCENDER}"
+            )
+        if bottom < STACK_DESCENDER:
+            raise ValueError(
+                f"{lig.grapheme} : pile descend à {bottom:.0f} < {STACK_DESCENDER}"
             )
         pen = TTGlyphPen(None)
         for name, baseline, width in zip(lig.sequence, baselines, widths):
@@ -385,6 +403,12 @@ def add_non_nasal_duplicates(font: TTFont) -> None:
         _add_composite(font, f"{base_name}.nonnasal", [(base_name, 0)])
 
 
+def add_context_duplicates(font: TTFont) -> None:
+    """Duplicata de ``e`` pour les ligatures contextuelles ``et`` et ``ez``."""
+    _add_composite(font, "e.et", [("e", 0)])
+    _add_composite(font, "e.ez", [("e", 0)])
+
+
 #: Ponctuations et espaces qui peuvent suivre une lettre muette finale.
 SILENT_BREAKS = (
     0x20, 0x00A0, 0x202F, 0x2009,  # espaces
@@ -403,6 +427,7 @@ def feature_text(font: TTFont) -> str:
     ligature_rules = "\n".join(
         f"  sub {' '.join(lig.sequence)} by {lig.glyph};"
         for lig in sorted_for_feature()
+        if lig.grapheme not in CONTEXTUAL
     )
     gemination_rules = "\n".join(
         f"  sub {letter} {letter} by {letter}.gem;" for letter in GEMINATION
@@ -431,9 +456,22 @@ feature clig {{
   lookup GEMINATION;
 }} clig;
 
+# et, ez : deux lettres finales pour un seul son /e/. Une contextuelle change
+# le e en e.et / e.ez devant t/z + fin de mot, puis une ligature les soude.
+lookup ET_CONTEXT {{
+  sub e' t [{breaks}] by e.et;
+  sub e' z [{breaks}] by e.ez;
+}} ET_CONTEXT;
+
+lookup ET_LIG {{
+  sub e.et t by et.liga;
+  sub e.ez z by ez.liga;
+}} ET_LIG;
+
 # Lettres muettes finales : e muet (après deux lettres au moins), s, t, d,
 # x, p, z, c après n/r. La fonction calt est active par défaut ; ses lookups
-# sont fusionnés dans le calt d'Inter.
+# sont fusionnés dans le calt d'Inter. Elle passe avant les ligatures pour
+# que le e de « une » et le c de « blanc » soient encore dans leur contexte.
 lookup SILENT {{
 {silent_rules}
 }} SILENT;
@@ -456,6 +494,8 @@ lookup LIGATURES {{
 }} LIGATURES;
 
 feature liga {{
+  lookup ET_CONTEXT;
+  lookup ET_LIG;
   lookup BLOCK_NASAL;
   lookup LIGATURES;
 }} liga;
@@ -467,6 +507,7 @@ def _prepare_font(base_font: Path, variant: Variant) -> TTFont:
     font = _instantiate(base_font)
     rename(font, variant)
     add_non_nasal_duplicates(font)
+    add_context_duplicates(font)
     add_ligature_glyphs(font, stack=variant.stack)
     add_gemination_glyphs(font)
     add_superscript_glyphs(font)

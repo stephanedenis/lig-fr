@@ -136,19 +136,38 @@ Le contrôle automatique compte les composantes connexes et les contre-formes :
 La seconde famille, `Lig-FR Pile`, ne soude pas les lettres : elle les **empile
 verticalement**. Le dessin est produit par `add_stacked_ligature_glyphs` :
 
-- échelle 72 %, écart vertical de 40 unités, padding horizontal de 20 ;
-- première lettre en haut, dernière posée sur la ligne de base ; l'ordre de
-  lecture reste celui de l'écriture (`p` au-dessus de `h`, `e` au-dessus de
-  `a` au-dessus de `u`) ;
+- échelle **62 %**, écart vertical de **80** unités, padding horizontal de 20 ;
+- première lettre en haut ; l'ordre de lecture reste celui de l'écriture
+  (`p` au-dessus de `h`, `e` au-dessus de `a` au-dessus de `u`) ;
+- les piles de **deux lettres suivent la ligne du haut** (hauteur d'x) et
+  dépassent sous la ligne de base ; celles de **trois lettres** restent posées
+  sur la ligne de base et montent ;
 - largeur du glyphe = largeur de la plus large lettre (mise à l'échelle) plus
   le padding : `an` est donc bien plus étroit que dans la fonte soudée ;
-- l'ascendante du fichier est portée à 2900 unités, la descendante à −500 et
-  l'interligne à 100, pour que les piles de trois lettres (`eau`, `ain`,
-  `ein`, `aim`, dont le `i` pointé monte haut) tiennent dans la ligne.
+- l'ascendante du fichier est portée à 2900 unités, la descendante à −900 et
+  l'interligne à 80, pour que les piles de trois lettres (`eau`, `ain`, `ein`,
+  `aim`, dont le `i` pointé monte haut) et les piles de deux lettres qui
+  descendent (`ph`, `ch`) tiennent dans la ligne.
 
 Les fonctions `liga`, `clig` et `calt` sont identiques : seuls les glyphes
 `*.liga` changent. Les piles ne se chevauchent pas, il n'y a donc pas d'union
 booléenne à faire. Prévoir `line-height: 1.7` à `1.9` pour la composition.
+
+## et, ez : deux ligatures contextuelles
+
+`et` et `ez` notent /e/ en fin de mot. Ce ne sont pas des lettres muettes à
+mettre en exposant, mais de **vraies ligatures**, comme le `œ` de `cœur` :
+
+- une contextuelle change `e` en `e.et` / `e.ez` devant `t`/`z` suivi d'une
+  espace ou d'une ponctuation ;
+- une ligature soude ensuite `e.et t` en `et.liga` et `e.ez z` en `ez.liga` ;
+- la contextuelle exige la fin de mot : `chouette` garde `e` + `t.gem` ;
+- exceptions assumées : `net`, `sept` (le `t` se prononce), `gaz` (le `z` se
+  prononce).
+
+L'ordre des lookups est : `et`/`ez`, puis les lettres muettes, puis le blocage
+nasal et les autres ligatures. C'est ce qui permet à `une` de garder son `e`
+dans le contexte du blocage et à `blanc` son `c` après le `n`.
 
 ## Le doublage des consonnes
 
@@ -193,7 +212,7 @@ Elle est fusionnée dans le `calt` d'Inter ; `calt 0` la coupe.
 | `d` | finale | `grand`, `pied` |
 | `x` | finale | `deux`, `vieux` |
 | `p` | finale | `beaucoup`, `loup` |
-| `z` | finale | `nez`, `chez` |
+| `z` | finale | `riz` (dans `nez`, `ez` est la ligature /e/) |
 | `c` | finale, précédée de `n` ou `r` | `blanc`, `porc` |
 
 La lettre doit être suivie d'une **espace ou d'une ponctuation** ; la règle est
@@ -204,6 +223,8 @@ une substitution contextuelle avec lookahead. Conséquences :
   pour la nasale, donc `une` ne devient pas `un` ;
 - `temps` et `enfants` ne marquent que le `s` : le `p` et le `t` ne sont pas
   finaux ;
+- `et` et `ez` ne sont pas des lettres muettes : ce sont les ligatures /e/
+  ci-dessus ;
 - `sens`, `fils`, `net`, `sept`, `but`, `sud`, `donc`, `cap`, `index`, `gaz`
   sont des exceptions non traitées ;
 - le dernier mot d'un texte sans ponctuation finale n'est pas traité, faute de

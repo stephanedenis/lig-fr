@@ -49,6 +49,18 @@ window.LIGATURES = [
     "note": ""
   },
   {
+    "grapheme": "et",
+    "sound": "e",
+    "example": "et",
+    "note": "t final muet"
+  },
+  {
+    "grapheme": "ez",
+    "sound": "e",
+    "example": "nez",
+    "note": "z final muet"
+  },
+  {
     "grapheme": "eu",
     "sound": "ø",
     "example": "deux",

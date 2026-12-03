@@ -28,7 +28,7 @@
     ["grand", "d"],
     ["deux", "x"],
     ["beaucoup", "p"],
-    ["nez", "z"],
+    ["riz", "z"],
     ["blanc", "c"],
     ["porte", "e"],
     ["bonne", "e"],
@@ -159,16 +159,19 @@
     const positives = positiveCases();
     let posPass = 0;
     for (const lig of positives) {
-      const on = measure(lig.example, true);
-      const off = measure(lig.example, false);
+      const needsBreak = lig.grapheme === "et" || lig.grapheme === "ez";
+      const trigger = (text) => (needsBreak ? `${text}\u00A0` : text);
+      const measured = `${lig.example} `;
+      const on = measure(measured, true, true, false);
+      const off = measure(measured, false, true, false);
       const delta = drop(on, off);
       const ok = available && delta >= POSITIVE_MIN_DROP;
       if (ok) posPass += 1;
       addRow(
         els.tbodyPos,
         [
-          ["td", "grapheme", lig.grapheme],
-          ["td", "word", lig.example],
+          ["td", "grapheme", trigger(lig.grapheme)],
+          ["td", "word", trigger(lig.example)],
           ["td", "sound", lig.sound],
           ["td", "measure-line", `${fmtPx(on)} / ${fmtPx(off)}`],
           ["td", "measure-line", fmtPct(delta)],

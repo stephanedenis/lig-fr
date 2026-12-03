@@ -7,7 +7,7 @@
 [![police](https://img.shields.io/badge/police-SIL%20OFL%201.1-blue)](OFL.txt)
 [![code](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-Lig-FR est une **police web française à ligatures**, en deux fontes. Vingt-cinq
+Lig-FR est une **police web française à ligatures**, en deux fontes. Vingt-sept
 graphèmes qui notent un son simple — `ph`, `eau`, `an`, `en`, `eu`, `in`… —
 sont traités par la fonction OpenType `liga` : soudés dans **Lig-FR**, empilés
 verticalement dans **Lig-FR Pile**. Les lettres restent reconnaissables :
@@ -16,7 +16,7 @@ c'est la graphie qui se resserre, pas le texte qui change.
 > **Démo :** <https://stephanedenis.github.io/lig-fr/> — bascule des ligatures,
 > spécimen modifiable, table des graphèmes.
 > **Tests navigateur :** <https://stephanedenis.github.io/lig-fr/test.html> —
-> vérification des 25 ligatures et des blocages, mesurés dans votre navigateur.
+> vérification des 27 ligatures et des blocages, mesurés dans votre navigateur.
 
 ## Le principe
 
@@ -25,7 +25,7 @@ Le français écrit un même son avec plusieurs lettres. /f/ s'écrit `f` ou `ph
 prend au mot le principe **un symbole, un son** : chaque graphème qui note un
 son simple devient un glyphe unique.
 
-Cette version 0.1 réalise le principe par **ligature graphique** : les lettres
+Cette version réalise le principe par **ligature graphique** : les lettres
 sont composées et soudées, elles ne sont pas remplacées par une transcription
 API. La table ci-dessous donne néanmoins le son visé, parce que c'est lui qui
 décide quelles séquences se lient — et lesquelles ne se lient pas.
@@ -35,15 +35,16 @@ décide quelles séquences se lient — et lesquelles ne se lient pas.
 | Fonte | Ligature | Pour qui |
 |---|---|---|
 | **Lig-FR** | lettres soudées : hampes superposées, contours fusionnés | lecture courante |
-| **Lig-FR Pile** | lettres empilées verticalement, réduites à 72 %, la dernière sur la ligne de base | apprentissage : chaque lettre reste distincte |
+| **Lig-FR Pile** | lettres empilées verticalement, réduites à 62 % ; deux lettres suivent la ligne du haut et dépassent en bas, trois restent sur la ligne de base | apprentissage : chaque lettre reste distincte |
 
 La fonte Pile garde la même table, les mêmes fonctions `clig`, `calt` et `liga`,
-et les mêmes règles contextuelles. Seul le dessin des 25 ligatures change :
+et les mêmes règles contextuelles. Seul le dessin des 27 ligatures change :
 `ph` devient un `p` au-dessus d'un `h`, `eau` un `e`, un `a` et un `u`
-empilés. L'ascendante du fichier est portée à 2900 unités pour que les piles
-tiennent dans la ligne ; prévoir `line-height: 1.7` à `1.9`.
+empilés. L'ascendante du fichier est portée à 2900 unités et la descendante à
+−900 pour que les piles tiennent dans la ligne ; prévoir `line-height: 1.9` à
+`2.1`.
 
-## Les vingt-cinq ligatures
+## Les vingt-sept ligatures
 
 | Graphème | Son | Exemple | Remarque |
 |---|---|---|---|
@@ -55,6 +56,8 @@ tiennent dans la ligne ; prévoir `line-height: 1.7` à `1.9`.
 | `au` | /o/ | aussi | |
 | `ai` | /ɛ/ | maison | |
 | `ei` | /ɛ/ | neige | |
+| `et` | /e/ | et | en fin de mot, `t` muet (`jouet`) |
+| `ez` | /e/ | nez | en fin de mot, `z` muet (`chantez`) |
 | `eu` | /ø/ | deux | |
 | `œu` | /ø/ | cœur | |
 | `ou` | /u/ | loup | |
@@ -72,6 +75,12 @@ tiennent dans la ligne ; prévoir `line-height: 1.7` à `1.9`.
 | `om` | /ɔ̃/ | ombre | devant `p` ou `b` |
 | `un` | /œ̃/ | brun | pas devant voyelle |
 | `um` | /œ̃/ | parfum | |
+
+`et` et `ez` sont **contextuels** : ils ne se forment qu'en fin de mot, devant
+une espace ou une ponctuation (`et`, `jouet`, `nez`, `chantez`), pas dans
+`chouette`. Comme le `œ` de `cœur`, ce sont de vrais glyphes liés, pas une
+lettre muette en exposant. Exceptions assumées : `net` et `sept` (le `t` se
+prononce), `gaz` (le `z` se prononce).
 
 ## Le doublage des consonnes
 
@@ -99,8 +108,9 @@ façon.
 
 La fonction **`calt`** met les lettres muettes finales en exposant : `chat` avec
 un petit `t`, `grand` avec un petit `d`, `maisons` avec un petit `s`, `deux`
-avec un petit `x`, `beaucoup` avec un petit `p`, `nez` avec un petit `z`,
-`blanc` avec un petit `c`, `porte` avec un petit `e`. L'exposant est réduit à
+avec un petit `x`, `beaucoup` avec un petit `p`, `riz` avec un petit `z`,
+`blanc` avec un petit `c`, `porte` avec un petit `e`. `et` et `ez` ne sont
+**pas** des lettres muettes : ce sont des ligatures /e/ (voir ci-dessus). L'exposant est réduit à
 55 % et remonté à hauteur de capitale.
 
 C'est une **heuristique de contexte**, pas un dictionnaire :
@@ -156,7 +166,7 @@ la coupe.
 ```
 
 Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` et
-`LigFRPile-Regular.woff2` (42 Kio chacun), avec leurs `.ttf` (119 Kio). Les deux
+`LigFRPile-Regular.woff2` (42 Kio chacun), avec leurs `.ttf` (120 Kio). Les deux
 fontes sont sous-ensembles au latin, aux accents français et à la ponctuation
 utile.
 
@@ -180,9 +190,10 @@ lettre.
    superposés : un seul contour, des contre-formes propres. Les contre-formes
    fermées (`a`, `o`, `p`, `q`, `g`, `œ`) sont conservées ; la soudure peut en
    revanche fermer une aperture (`en`, `ch`).
-4. **Fonction `liga`.** Vingt-cinq règles de substitution compilent en une
-   lookup `liga`, active par défaut. HarfBuzz choisit la séquence la plus
-   longue : `eau` avant `au`, `ain` avant `ai`.
+4. **Fonction `liga`.** Vingt-sept ligatures : vingt-cinq règles directes et
+   deux contextuelles (`et`, `ez`), qui n'agissent qu'en fin de mot. La lookup
+   `liga` est active par défaut ; HarfBuzz choisit la séquence la plus longue :
+   `eau` avant `au`, `ain` avant `ai`.
 5. **Doublage.** La fonction `clig` remplace `nn`, `mm`, `ll`, `ss`… par une
    lettre et ses deux points de gémination. Elle passe **avant** `liga` : dans
    `bonne`, `nn` devient `n` marqué, donc `on` ne peut plus se lier.
@@ -197,7 +208,7 @@ lettre.
    (`bon ami`). La ligature ne peut alors plus se former. C'est ce qui distingue
    `grand` de `anne`, `champ` de `ami`, `bon` de `bonne`.
 8. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
-   combinants, la ponctuation et l'euro ; les 1005 glyphes restants pèsent
+   combinants, la ponctuation et l'euro ; les 1009 glyphes restants pèsent
    42 Kio en WOFF2.
 9. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
    son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
@@ -206,12 +217,14 @@ lettre.
 ### La fonte Pile
 
 La seconde famille remplace la soudure par une **pile verticale** : les lettres
-sont réduites à 72 %, empilées de haut en bas (première lettre en haut, dernière
-posée sur la ligne de base), avec un écart de 40 unités. L'avance d'un glyphe
-empilé est la largeur de sa plus large lettre : `an` est donc beaucoup plus
-étroit que dans la fonte soudée, mais monte sur près d'une ligne et demie. Le
-fichier Pile a une ascendante de 2900 unités pour que les piles de trois
-lettres (`eau`, `ain`, `ein`, `aim`) tiennent dans la ligne.
+sont réduites à **62 %**, empilées de haut en bas (première lettre en haut) avec
+un écart de **80 unités**. Les piles de **deux lettres suivent la ligne du haut**
+(hauteur d'x) et **dépassent sous la ligne de base** ; les piles de trois
+lettres restent posées sur la ligne de base et montent (`eau`, `ain`, `ein`,
+`aim`). L'avance d'un glyphe empilé est la largeur de sa plus large lettre :
+`an` est beaucoup plus étroit que dans la fonte soudée. Le fichier Pile a une
+ascendante de 2900 et une descendante de −900 pour que les piles tiennent dans
+la ligne ; prévoir `line-height: 1.9` à `2.1`.
 
 ## Limites assumées
 
@@ -226,8 +239,9 @@ lettres (`eau`, `ain`, `ein`, `aim`) tiennent dans la ligne.
 - **Les deux points de gémination sont une convention.** Ils marquent le
   doublage orthographique, pas la durée phonétique : `ville` et `fille` portent
   la même marque alors que leur `ll` ne se prononce pas pareil.
-- **Les lettres muettes sont une heuristique.** `sens`, `net`, `donc`, `cap`,
-  `index`, `gaz` sont mal traités ; `temps` et `enfants` ne marquent que le `s`.
+- **Les lettres muettes sont une heuristique.** `sens`, `net`, `sept`, `donc`,
+  `cap`, `index`, `gaz` sont mal traités ; `temps` et `enfants` ne marquent que
+  le `s`.
   La couche est active par défaut et se coupe avec `calt 0`.
 - **Fin de texte.** Une lettre muette n'est reconnue que suivie d'une espace ou
   d'une ponctuation ; le dernier mot d'un run sans ponctuation reste tel quel.
@@ -238,9 +252,9 @@ lettres (`eau`, `ain`, `ein`, `aim`) tiennent dans la ligne.
 - **Quelques cas morphologiques échappent au contexte.** `comte` (le `m` devant
   `t`), `bonheur` (le `n` devant `h`), `enivrer` (le `en` initial devant
   voyelle) ne sont pas liés ou le sont à tort.
-- **La fonte Pile est une fonte d'apprentissage.** Les lettres y sont à 72 %,
-  les piles montent haut : prévoir un interlignage de 1,7 à 1,9. Elle sert à
-  voir l'écriture source, pas à composer un long texte.
+- **La fonte Pile est une fonte d'apprentissage.** Les lettres y sont à 62 %,
+  les piles montent haut ou descendent bas : prévoir un interlignage de 1,9 à
+  2,1. Elle sert à voir l'écriture source, pas à composer un long texte.
 - **Ce n'est pas une police de labeur.** C'est une police d'affichage et
   d'expérimentation typographique ; pour lire longtemps, coupez `liga`.
 
@@ -256,7 +270,7 @@ lettres (`eau`, `ain`, `ein`, `aim`) tiennent dans la ligne.
 4. les lettres muettes se mesurent avec `"calt" 1` / `"calt" 0`, sur un mot
    suivi d'une espace (la règle a besoin d'un caractère après la lettre).
 
-La page couvre 25 ligatures, 12 blocages, 13 doublages et 10 lettres muettes,
+La page couvre 27 ligatures, 12 blocages, 13 doublages et 10 lettres muettes,
 **pour les deux fontes** : un sélecteur permet de passer de Lig-FR à Lig-FR
 Pile, et les mêmes scores doivent tenir.
 

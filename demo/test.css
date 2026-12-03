@@ -248,8 +248,9 @@
   line-height: 1;
 }
 
-body.pile .probe { line-height: 2; }
-body.pile .test-table .word { line-height: 1.35; }
+body.pile .probe { line-height: 2.1; }
+body.pile .test-table .word { line-height: 2.1; }
+body.pile .test-table .grapheme { line-height: 2.1; }
 
 .test-controls {
   display: flex;

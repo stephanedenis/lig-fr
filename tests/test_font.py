@@ -58,11 +58,11 @@ class Shaper:
         hb.shape(self.font, buf, {"liga": liga} if features is None else features)
         return [self.order[info.codepoint] for info in buf.glyph_infos]
 
-    def width(self, text: str, liga: bool = True) -> int:
+    def width(self, text: str, liga: bool = True, features=None) -> int:
         buf = hb.Buffer()
         buf.add_str(text)
         buf.guess_segment_properties()
-        hb.shape(self.font, buf, {"liga": liga})
+        hb.shape(self.font, buf, {"liga": liga} if features is None else features)
         return sum(pos.x_advance for pos in buf.glyph_positions)
 
 
@@ -83,12 +83,16 @@ def stack_shaper(stacked) -> Shaper:
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_every_ligature_is_one_glyph(shaper: Shaper, lig) -> None:
-    assert shaper.shape(lig.grapheme) == [lig.glyph]
+    # et/ez sont contextuelles : il leur faut une espace ou une ponctuation.
+    assert shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
 
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_ligature_is_narrower(shaper: Shaper, lig) -> None:
-    assert shaper.width(lig.grapheme) < shaper.width(lig.grapheme, liga=False)
+    text = lig.grapheme + " "
+    on = shaper.width(text, features={"liga": True, "calt": False})
+    off = shaper.width(text, features={"liga": False, "calt": False})
+    assert on < off
 
 
 # ---------------------------------------------------------------------------
@@ -207,7 +211,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.5, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.6, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -237,7 +241,7 @@ SILENT = {
     "grand ": ["g", "r", "an.liga", "d.sup", "space"],
     "deux ": ["d", "eu.liga", "x.sup", "space"],
     "beaucoup ": ["b", "eau.liga", "c", "ou.liga", "p.sup", "space"],
-    "nez ": ["n", "e", "z.sup", "space"],
+    "gaz ": ["g", "a", "z.sup", "space"],
     "blanc ": ["b", "l", "an.liga", "c.sup", "space"],
     "porte ": ["p", "o", "r", "t", "e.sup", "space"],
     "bonne ": ["b", "o", "n.gem", "e.sup", "space"],
@@ -251,6 +255,15 @@ SILENT = {
 @pytest.mark.parametrize("word, expected", SILENT.items(), ids=SILENT.keys())
 def test_silent_letters_in_superscript(shaper: Shaper, word: str, expected: list[str]) -> None:
     assert shaper.shape(word) == expected
+
+
+def test_et_ez_ligatures(shaper: Shaper) -> None:
+    assert shaper.shape("et ") == ["et.liga", "space"]
+    assert shaper.shape("nez ") == ["n", "ez.liga", "space"]
+    assert shaper.shape("jouet ") == ["j", "ou.liga", "et.liga", "space"]
+    assert shaper.shape("chantez ") == ["ch.liga", "an.liga", "t", "ez.liga", "space"]
+    assert "et.liga" not in shaper.shape("chouette ")
+    assert "ez.liga" not in shaper.shape("gaz ")
 
 
 def test_silent_letters_can_be_disabled(shaper: Shaper) -> None:
@@ -328,20 +341,30 @@ def test_stack_family_names(stack_font: TTFont) -> None:
 
 def test_stack_metrics_fit_the_tallest_pile(stack_font: TTFont) -> None:
     assert stack_font["hhea"].ascent == 2900
+    assert stack_font["hhea"].descent == -900
     tallest = max(stack_font["glyf"][lig.glyph].yMax for lig in LIGATURES)
+    lowest = min(stack_font["glyf"][lig.glyph].yMin for lig in LIGATURES)
     assert tallest <= stack_font["hhea"].ascent
+    assert lowest >= stack_font["hhea"].descent
+
+
+def test_two_letter_stacks_follow_the_top_line(stack_font: TTFont) -> None:
+    x_height = stack_font["OS/2"].sxHeight
+    assert abs(stack_font["glyf"]["ph.liga"].yMax - x_height) <= 1
+    assert stack_font["glyf"]["ph.liga"].yMin < 0
+    assert stack_font["glyf"]["eau.liga"].yMin >= -50
 
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_every_ligature_is_one_glyph_in_the_pile(stack_shaper: Shaper, lig) -> None:
-    assert stack_shaper.shape(lig.grapheme) == [lig.glyph]
+    assert stack_shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
 
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_stack_is_taller_and_narrower(font: TTFont, stack_font: TTFont, lig) -> None:
     fused = font["glyf"][lig.glyph]
     piled = stack_font["glyf"][lig.glyph]
-    assert piled.yMax > fused.yMax
+    assert (piled.yMax - piled.yMin) > (fused.yMax - fused.yMin)
     assert stack_font["hmtx"][lig.glyph][0] < font["hmtx"][lig.glyph][0]
 
 
@@ -365,6 +388,8 @@ def test_stack_shaping(stack_shaper: Shaper) -> None:
         "s.sup",
         "space",
     ]
+    assert stack_shaper.shape("et ") == ["et.liga", "space"]
+    assert stack_shaper.shape("nez ") == ["n", "ez.liga", "space"]
 
 
 def test_kerning_is_preserved(font: TTFont) -> None:
