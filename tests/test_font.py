@@ -768,6 +768,7 @@ def test_all_ligature_glyphs_exist(font: TTFont) -> None:
         assert f"{letter}.sup" in order, letter
     assert "n.nonnasal" in order
     assert "m.nonnasal" in order
+    assert "e.ent" in order
 
 
 def test_woff2_is_valid(built) -> None:

@@ -165,16 +165,21 @@ La troisième famille, `Lig-FR Superposé`, ne soude ni n'empile les lettres :
 elle les garde **côte à côte** et place la transcription API au-dessus, sur
 **deux étages**. Le dessin est produit par `add_overlay_ligature_glyphs` :
 
-- rangée du haut : la transcription API à **64 %** ; le tilde des nasales est
-  centré sur l'encre de la voyelle (Inter n'a pas d'ancrage pour `ɔ` et `œ`) ;
+- rangée du haut : la transcription API à **30 %** — plus petite que les lettres,
+  c'est une annotation ; le tilde des nasales est centré sur l'encre de la
+  voyelle (Inter n'a pas d'ancrage pour `ɔ` et `œ`) ;
 - rangée du bas : les lettres du graphème à **46 %**, côte à côte, dans l'ordre
   de l'écriture (`p h` sous `f`, `e a u` sous `o`) ;
 - les deux rangées sont centrées dans la largeur du glyphe ; l'avance est la
   plus large des deux, plus 30 unités de chaque côté ;
 - la ligne de base des lettres est conservée : le bas du glyphe s'aligne sur le
   reste du mot, la phonétique monte au-dessus ;
-- le `ʃ` descend à 800 unités, le point du `i` du dessous monte à 708 : les deux
-  étages ne se touchent pas, il n'y a pas d'union booléenne ;
+- la phonétique est plus courte et plus haute ; le `ʃ` descend à 959, le point
+  du `i` du dessous monte à 708 : les deux étages ne se touchent pas, il n'y a
+  pas d'union booléenne ;
+- deux couleurs : les lettres restent à l'encre, le phonétique passe au
+  vermillon par `COLR`/`CPAL`. Le glyphe de base reste la superposition
+  monochrome pour les moteurs sans `COLR` ;
 - l'ascendante est portée à 2200 unités, la descendante à −500 ; prévoir
   `line-height: 1.5`.
 
@@ -182,21 +187,28 @@ Les fonctions `liga`, `clig` et `calt` sont identiques aux deux autres fontes.
 La fonte sert à voir le son et l'écriture ensemble ; les lettres du dessous à
 46 % ne sont pas prévues pour un long texte.
 
-## et, ez : deux ligatures contextuelles
+## et, ez, es : trois ligatures contextuelles
 
-`et` et `ez` notent /e/ en fin de mot. Ce ne sont pas des lettres muettes à
+`et` et `ez` notent /e/ en fin de mot ; `es` note /ɛ/ dans les monosyllabes
+`les`, `des`, `mes`, `ses`, `ces`, `tes`. Ce ne sont pas des lettres muettes à
 mettre en exposant, mais de **vraies ligatures**, comme le `œ` de `cœur` :
 
 - une contextuelle change `e` en `e.et` / `e.ez` devant `t`/`z` suivi d'une
   espace ou d'une ponctuation ;
 - une ligature soude ensuite `e.et t` en `et.liga` et `e.ez z` en `ez.liga` ;
 - la contextuelle exige la fin de mot : `chouette` garde `e` + `t.gem` ;
+- `es` est traité par `ES_LIG` : une coupure (espace ou ponctuation) avant le
+  mot, une consonne initiale `l`, `d`, `m`, `s`, `c` ou `t`, puis `e s` et une
+  coupure après. `les`, `des`, `mes`, `ses`, `ces`, `tes` deviennent donc
+  `l` + `es.liga`, etc. `tables`, `notes` et `pères` gardent `e` + `s` et le
+  `s` muet ;
 - exceptions assumées : `net`, `sept` (le `t` se prononce), `gaz` (le `z` se
   prononce).
 
-L'ordre des lookups est : `et`/`ez`, puis les lettres muettes, puis le blocage
-nasal et les autres ligatures. C'est ce qui permet à `une` de garder son `e`
-dans le contexte du blocage et à `blanc` son `c` après le `n`.
+`ES_LIG` et `ET_CONTEXT`/`ET_LIG` passent avant la couche `SILENT` : le `s`,
+le `t` ou le `z` est consommé par la ligature avant de pouvoir être mis en
+exposant. `BLOCK_ENT` (voir le lexique ci-dessous) passe avant `LIGATURES`
+pour empêcher le `en` nasal des verbes en `-ent`.
 
 ## Variante historique
 
@@ -263,8 +275,8 @@ une substitution contextuelle avec lookahead. Conséquences :
 - `que` et `une` sont marqués ; le `e` de `une` reste un contexte bloquant
   pour la nasale, donc `une` ne devient pas `un` ;
 - `temps` et `enfants` marquent `p`/`t` puis le `s` ;
-- `et` et `ez` ne sont pas des lettres muettes : ce sont les ligatures /e/
-  ci-dessus ;
+- `et`, `ez` et `es` ne sont pas des lettres muettes : ce sont les ligatures
+  /e/ et /ɛ/ ci-dessus ;
 - `fêtes`, `bêtes`, `têtes`, `complètes` gardent leur `e` prononcé ; `chênes`,
   `tempêtes`, `crêpes` échappent à la règle du `e` avant `s` ;
 - `sens`, `fils`, `ours`, `mars`, `os`, `bus`, `net`, `sept`, `but`, `sud`,
@@ -277,6 +289,29 @@ une substitution contextuelle avec lookahead. Conséquences :
 Activation : la couche est active par défaut ; `font-feature-settings:
 "calt" 0` la coupe. La page de test mesure `"calt" 1` contre `"calt" 0` sur un
 mot suivi d'une espace.
+
+## Le petit lexique -ent / es
+
+La couche `calt` ne peut pas distinguer les homographes : `chantent` (verbe)
+et `content` (adjectif) ont la même fin ; `les` et `tables` ont le même `es`.
+Le fichier `src/ligfr/lexicon.py` contient deux listes explicites :
+
+- **`ES_WORDS`** : `les`, `des`, `mes`, `ses`, `ces`, `tes`. `ES_LIG` (dans
+  `liga`) exige une coupure avant le mot, une consonne initiale de la liste,
+  puis `e s` et une coupure. `les` devient `l` + `es.liga` ; `tables` et
+  `notes` restent `e` + `s` et le `s` muet. Un `les` en tout début de texte
+  n'a pas de coupure avant lui : il reste deux lettres.
+- **`ENT_SILENT_WORDS`** : les troisièmes personnes du pluriel courantes.
+  `BLOCK_ENT` (dans `liga`) change le `e` final en `e.ent` pour empêcher la
+  ligature `en` ; `ENT_SILENT` (dans `calt`) change `e.ent` en `e.sup`, puis
+  `n` en `n.sup` ; `SILENT` met le `t` final en `t.sup`. Le bloc `ent` est donc
+  entièrement muet. `content`, `vent`, `dent`, `agent`, `client`, `souvent` ne
+  sont pas dans la liste : leur `en` reste nasal et seul le `t` est muet.
+
+`calt 0` retire les exposants des verbes listés, mais `BLOCK_ENT` continue
+d'empêcher leur `en` nasal. `liga 0` désactive `ES_LIG` et `BLOCK_ENT` ; le
+`s` final de `les` redevient alors muet. La liste n'est pas exhaustive : on
+l'allonge dans `lexicon.py`, qui documente aussi les cas ajoutés.
 
 ## Ajouter un graphème
 
@@ -294,6 +329,10 @@ mot suivi d'une espace.
    si la première lettre est `c`, `e` ou `œ`, l'ouverture d'aperture s'applique
    automatiquement (`APERTURE_FIRST`) ; sinon le recouvrement de 120 unités
    s'applique.
+7. Si le graphème est contextuel (`es`) ou dépend d'un mot (`-ent`), ajouter la
+   règle dans `build.py` et la liste dans `lexicon.py`, puis un test de mot
+   (« les », « chantent ») qui vérifie aussi les homographes non traités
+   (« tables », « content »).
 
 Les séquences plus longues sont compilées d'abord, et HarfBuzz choisit la plus
 longue au rendu : `ain` avant `ai`, `eau` avant `au`.

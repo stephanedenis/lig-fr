@@ -7,7 +7,7 @@
 [![police](https://img.shields.io/badge/police-SIL%20OFL%201.1-blue)](OFL.txt)
 [![code](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-Lig-FR est une **police web française à ligatures**, en trois fontes. Vingt-sept
+Lig-FR est une **police web française à ligatures**, en trois fontes. Vingt-huit
 graphèmes qui notent un son simple — `ph`, `eau`, `an`, `en`, `eu`, `in`… —
 sont traités par la fonction OpenType `liga` : soudés dans **Lig-FR**, empilés
 verticalement dans **Lig-FR Pile**, ou surmontés de leur transcription API dans
@@ -17,7 +17,7 @@ se resserre, pas le texte qui change.
 > **Démo :** <https://stephanedenis.github.io/lig-fr/> — bascule des ligatures,
 > spécimen modifiable, table des graphèmes.
 > **Tests navigateur :** <https://stephanedenis.github.io/lig-fr/test.html> —
-> vérification des 27 ligatures et des blocages, mesurés dans votre navigateur.
+> vérification des 28 ligatures et des blocages, mesurés dans votre navigateur.
 
 > **Version anglaise :** [Lig-EN](https://github.com/stephanedenis/lig-en) —
 > la même idée pour l'anglais, avec une couche historique (þ, ȝ, ƿ, ſ).
@@ -55,7 +55,7 @@ lient pas.
 | **Lig-FR Superposé** | deux étages : la transcription API au-dessus (30 %), les lettres du graphème côte à côte en dessous (46 %) | voir le son et l'écriture d'un même coup d'œil |
 
 La fonte Pile garde la même table, les mêmes fonctions `clig`, `calt` et `liga`,
-et les mêmes règles contextuelles. Seul le dessin des 27 ligatures change :
+et les mêmes règles contextuelles. Seul le dessin des 28 ligatures change :
 `ph` devient un `p` au-dessus d'un `h`, `eau` un `e`, un `a` et un `u`
 empilés. L'ascendante du fichier est portée à 2900 unités et la descendante à
 −900 pour que les piles tiennent dans la ligne ; prévoir `line-height: 1.9` à
@@ -66,7 +66,7 @@ au-dessus de `p h`, `eau` un `o` au-dessus de `e a u` : les lettres du dessous
 restent **côte à côte**, sur une seule ligne. L'ascendante est portée à 2200
 unités et la descendante à −500 ; prévoir `line-height: 1.5`.
 
-## Les vingt-sept ligatures
+## Les vingt-huit ligatures
 
 | Graphème | Son | Exemple | Remarque |
 |---|---|---|---|
@@ -80,6 +80,7 @@ unités et la descendante à −500 ; prévoir `line-height: 1.5`.
 | `ei` | /ɛ/ | neige | |
 | `et` | /e/ | et | en fin de mot, `t` muet (`jouet`) |
 | `ez` | /e/ | nez | en fin de mot, `z` muet (`chantez`) |
+| `es` | /ɛ/ | les | monosyllabes `les`, `des`, `mes`, `ses`, `ces`, `tes` ; pas dans `tables` |
 | `eu` | /ø/ | deux | |
 | `œu` | /ø/ | cœur | |
 | `ou` | /u/ | loup | |
@@ -142,6 +143,9 @@ un petit `t`, `grand` avec un petit `d`, `maisons` avec un petit `s`, `deux`
 avec un petit `x`, `beaucoup` avec un petit `p`, `riz` avec un petit `z`,
 `blanc` avec un petit `c`, `porte` avec un petit `e`. `et` et `ez` ne sont
 **pas** des lettres muettes : ce sont des ligatures /e/ (voir ci-dessus).
+`es` non plus : dans `les`, `des`, `mes`, `ses`, `ces`, `tes`, la séquence note
+/ɛ/ et forme une ligature. Ailleurs (`tables`, `notes`, `pères`), le `e` et le
+`s` restent deux lettres dont le `s` est muet.
 
 La couche traite aussi les finales suivies du `s` du pluriel ou de la 2e
 personne : `années` (e + s), `portes`, `tables`, `elles`, `notes`, `vies`,
@@ -149,7 +153,8 @@ personne : `années` (e + s), `portes`, `tables`, `elles`, `notes`, `vies`,
 + s) ; `longs`, `doigts` (g muet). L'exposant est réduit à
 55 % et remonté à hauteur de capitale.
 
-C'est une **heuristique de contexte**, pas un dictionnaire :
+C'est une **heuristique de contexte**, complétée par un petit lexique
+d'exceptions :
 
 - `e` final marqué après au moins deux lettres (`porte`, `bonne`, `elle`) ;
   pas dans `le`, `de` ;
@@ -167,12 +172,28 @@ C'est une **heuristique de contexte**, pas un dictionnaire :
   `s` ;
 - la règle a besoin d'une **espace ou d'une ponctuation** après la lettre : le
   dernier mot d'un texte sans ponctuation finale n'est pas traité — `année`
-  seul ne montre pas son `e`, `année ` ou `année,` si.
+  seul ne montre pas son `e`, `année ` ou `année,` si ;
+- les formes verbales en `-ent` absentes de `lexicon.py` gardent le `t` seul en
+  exposant et l'`en` nasal.
+
+Le **lexique d'exceptions** (`src/ligfr/lexicon.py`) traite deux familles que
+le contexte seul ne peut pas distinguer :
+
+- **`-ent` verbal** : `chantent`, `prennent`, `attendent`… le bloc entier est
+  muet (`e.sup n.sup t.sup`) et la ligature `en` est bloquée par `BLOCK_ENT`.
+  Les noms et adjectifs homographes — `content`, `vent`, `dent`, `agent`,
+  `client`, `souvent`… — gardent leur `en` nasal et leur `t` muet. La liste
+  n'est pas exhaustive : on l'étend dans `lexicon.py`.
+- **`es` des monosyllabes** : `les`, `des`, `mes`, `ses`, `ces`, `tes` forment
+  une ligature /ɛ/ (`ES_LIG`). La règle exige une coupure avant le mot : un
+  `les` en tout début de texte reste deux lettres. `liga 0` retrouve le `s`
+  muet.
 
 La couche est **active par défaut** (fonction `calt`, fusionnée dans le `calt`
 d'Inter) ; `font-feature-settings: "calt" 0` la coupe, ainsi que les
 alternatives contextuelles d'Inter. La bascule «&nbsp;Muettes&nbsp;» de la démo
-la coupe.
+la coupe. `calt 0` retire les exposants, mais `BLOCK_ENT` (dans `liga`)
+continue d'empêcher la ligature `en` des verbes du lexique.
 
 ## Utilisation
 
@@ -230,8 +251,8 @@ la coupe.
 ```
 
 Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2`,
-`LigFRPile-Regular.woff2` (43 Kio chacun) et `LigFRSuperpose-Regular.woff2`
-(44 Kio), avec leurs `.ttf` (120–124 Kio). Les trois fontes sont sous-ensembles
+`LigFRPile-Regular.woff2` (45 Kio chacun) et `LigFRSuperpose-Regular.woff2`
+(47 Kio), avec leurs `.ttf` (130–146 Kio). Les trois fontes sont sous-ensembles
 au latin, aux accents français et à la ponctuation utile.
 
 Les ligatures sont une substitution de rendu. Le texte sélectionné, copié,
@@ -271,11 +292,12 @@ ligatures.
    fermées (`a`, `o`, `p`, `q`, `g`, `œ`) sont conservées.
 4. **Aperture ouverte.** Les ligatures qui commencent par une lettre à aperture
    (`c`, `e`, `œ`) — `ch`, `en`, `em`, `eu`, `ei`, `eau`, `ein`, `œu`, `et`,
-   `ez` — gardent un **jour de 60 unités en haut** et sont reliées par un
+   `ez`, `es` — gardent un **jour de 60 unités en haut** et sont reliées par un
    **pont de pied** de 90 unités : `ch` ne se lit plus comme un `d`, et le `e`
    de `en` garde son ouverture.
-5. **Fonction `liga`.** Vingt-sept ligatures : vingt-cinq règles directes et
-   deux contextuelles (`et`, `ez`), qui n'agissent qu'en fin de mot. La lookup
+5. **Fonction `liga`.** Vingt-huit ligatures : vingt-cinq règles directes et
+   trois contextuelles (`et`, `ez`, `es`), qui n'agissent qu'à une position de
+   mot précise. La lookup
    `liga` est active par défaut ; HarfBuzz choisit la séquence la plus longue :
    `eau` avant `au`, `ain` avant `ai`.
 6. **Doublage.** La fonction `clig` remplace `nn`, `mm`, `ll`, `ss`… par une
@@ -283,17 +305,18 @@ ligatures.
    `bonne`, `nn` devient `n` marqué, donc `on` ne peut plus se lier.
 7. **Lettres muettes.** La fonction `calt` remplace une lettre finale par son
    exposant quand elle est suivie d'une espace ou d'une ponctuation. Elle est
-   fusionnée dans le `calt` d'Inter, donc active par défaut ; elle passe avant
-   `liga`, et le `e` exposé reste un contexte bloquant pour les nasales
-   (`une` ne devient pas `un`).
+   fusionnée dans le `calt` d'Inter, donc active par défaut ; le `e` exposé
+   reste un contexte bloquant pour les nasales (`une` ne devient pas `un`).
+   Un petit lexique (`lexicon.py`) traite les `-ent` verbaux et les `es` des
+   monosyllabes ; `BLOCK_ENT` empêche leur ligature `en` avant `LIGATURES`.
 8. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
    quand la consonne n'est pas nasale : devant une voyelle (`animal`, `une`),
    devant `n`/`m` (`année`, `bonne`, `femme`), et devant une voyelle de liaison
    (`bon ami`). La ligature ne peut alors plus se former. C'est ce qui distingue
    `grand` de `anne`, `champ` de `ami`, `bon` de `bonne`.
 9. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
-   combinants, la ponctuation et l'euro ; les 1010 glyphes restants pèsent
-   43–44 Kio en WOFF2.
+   combinants, la ponctuation et l'euro ; les 1013 à 1069 glyphes restants
+   pèsent 45–47 Kio en WOFF2.
 10. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
     son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
     sont traités, et chaque fonte garde sa géométrie propre.
@@ -355,6 +378,12 @@ transcription API au-dessus. Le dessin est produit par
   `cap`, `index`, `gaz` sont mal traités ; `temps` et `enfants` ne marquent que
   le `s`.
   La couche est active par défaut et se coupe avec `calt 0`.
+- **Le lexique d'exceptions est une liste, pas une grammaire.** Les verbes en
+  `-ent` absents de `src/ligfr/lexicon.py` gardent l'ancien rendu (`en` nasal,
+  `t` seul muet) ; il faut allonger la liste au besoin. `les` n'est reconnu
+  qu'après une coupure : en tout début de texte, il reste deux lettres.
+  `calt 0` retire les exposants des verbes listés, mais `BLOCK_ENT` continue
+  d'empêcher leur `en` nasal.
 - **Fin de texte.** Une lettre muette n'est reconnue que suivie d'une espace ou
   d'une ponctuation ; le dernier mot d'un run sans ponctuation reste tel quel.
   C'est pourquoi `année` seul garde son `e` : `année ` ou `année,` le marque.
@@ -391,9 +420,10 @@ transcription API au-dessus. Le dessin est produit par
 4. les lettres muettes se mesurent avec `"calt" 1` / `"calt" 0`, sur un mot
    suivi d'une espace (la règle a besoin d'un caractère après la lettre).
 
-La page couvre 27 ligatures, 12 blocages, 13 doublages et 18 lettres muettes,
+La page couvre 28 ligatures, 12 blocages, 13 doublages et 18 lettres muettes,
 **pour les trois fontes** : un sélecteur permet de passer de Lig-FR à Lig-FR
-Pile ou à Lig-FR Superposé, et les mêmes scores doivent tenir.
+Pile ou à Lig-FR Superposé, et les mêmes scores doivent tenir. La ligne `es`
+est mesurée dans `les`, avec une coupure avant le mot.
 
 La page affiche un tableau par catégorie, un score, un comparateur libre et un
 bouton « copier le rapport » (utile pour un rapport de bug). Elle est publiée
@@ -429,9 +459,10 @@ stratégies de dessin, mêmes polices.
 assets/          Inter variable + licence OFL
 dist/            LigFR-Regular.*, LigFRPile-Regular.*, LigFRSuperpose-Regular.*
 src/ligfr/
-  table.py       la table des 27 graphèmes et des sons
+  table.py       la table des 28 graphèmes et des sons
+  lexicon.py     le petit lexique des -ent verbaux et des es monosyllabiques
   geometry.py    hampes, profils de bord, union des contours
-  build.py       instanciation, soudures, piles, superposition, GSUB, sous-ensemble
+  build.py       instanciation, soudures, piles, superposition, GSUB, COLR, sous-ensemble
 tools/build.py   point d'entrée
 tests/           tests de façonnage HarfBuzz
 demo/            page de démonstration (CSS, JS, données générées)
