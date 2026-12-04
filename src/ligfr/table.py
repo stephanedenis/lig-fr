@@ -48,6 +48,8 @@ LIGATURES: tuple[Ligature, ...] = (
     Ligature("ei", ("e", "i"), "ɛ", "neige"),
     Ligature("et", ("e", "t"), "e", "et", note="t final muet"),
     Ligature("ez", ("e", "z"), "e", "nez", note="z final muet"),
+    Ligature("es", ("e", "s"), "ɛ", "les",
+             note="monosyllabes les, des, mes, ses, ces, tes"),
     Ligature("eu", ("e", "u"), "ø", "deux"),
     Ligature("œu", ("oe", "u"), "ø", "cœur"),
     Ligature("ou", ("o", "u"), "u", "loup"),
@@ -71,9 +73,9 @@ LIGATURES: tuple[Ligature, ...] = (
 # Lettres dont la ligature se compose en **superposant les hampes** : le a et le
 # n partagent alors une seule barre verticale, le u et le n aussi, etc. Les
 # autres ligatures utilisent un recouvrement de boîtes englobantes.
-#: Ligatures contextuelles : elles ne se forment qu'en fin de mot (devant une
-#: espace ou une ponctuation) et passent par des règles dédiées.
-CONTEXTUAL = frozenset({"et", "ez"})
+#: Ligatures contextuelles : elles ne se forment qu'à une position de mot
+#: précise et passent par des règles dédiées.
+CONTEXTUAL = frozenset({"et", "ez", "es"})
 
 STEM_JOINS = frozenset(
     {"gn", "au", "ai", "an", "am", "in", "im", "ain", "aim", "un", "um"}
@@ -112,7 +114,7 @@ OVERLAY_PADDING = 30
 
 # Lettres muettes passées en exposant par la fonction calt : e final, s, t, d,
 # x, p, z, c après n/r. La règle est heuristique (voir docs/phonologie.md).
-SILENT_LETTERS = "estdxpzcg"
+SILENT_LETTERS = "estdxpzcgn"
 
 
 def by_grapheme() -> dict[str, Ligature]:

@@ -1,7 +1,7 @@
 @font-face {
   font-family: "Lig-FR";
-  src: url("../dist/LigFR-Regular.woff2?v=12") format("woff2"),
-       url("../dist/LigFR-Regular.ttf?v=12") format("truetype");
+  src: url("../dist/LigFR-Regular.woff2?v=13") format("woff2"),
+       url("../dist/LigFR-Regular.ttf?v=13") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -9,8 +9,8 @@
 
 @font-face {
   font-family: "Lig-FR Pile";
-  src: url("../dist/LigFRPile-Regular.woff2?v=12") format("woff2"),
-       url("../dist/LigFRPile-Regular.ttf?v=12") format("truetype");
+  src: url("../dist/LigFRPile-Regular.woff2?v=13") format("woff2"),
+       url("../dist/LigFRPile-Regular.ttf?v=13") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -18,8 +18,8 @@
 
 @font-face {
   font-family: "Lig-FR Superposé";
-  src: url("../dist/LigFRSuperpose-Regular.woff2?v=12") format("woff2"),
-       url("../dist/LigFRSuperpose-Regular.ttf?v=12") format("truetype");
+  src: url("../dist/LigFRSuperpose-Regular.woff2?v=13") format("woff2"),
+       url("../dist/LigFRSuperpose-Regular.ttf?v=13") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;

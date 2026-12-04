@@ -331,6 +331,10 @@ transcription API au-dessus. Le dessin est produit par
   nécessaire ;
 - l'ascendante est portée à 2200 unités, la descendante à −500 ; prévoir
   `line-height: 1.5`.
+- **deux couleurs** : les lettres restent à l'encre, le phonétique passe au
+  vermillon (`COLR`/`CPAL`). Le glyphe de base garde la superposition
+  monochrome pour les moteurs sans `COLR` : la couleur est un bonus, pas une
+  condition de lecture.
 
 ## Limites assumées
 
@@ -366,7 +370,8 @@ transcription API au-dessus. Le dessin est produit par
   2,1. Elle sert à voir l'écriture source, pas à composer un long texte.
 - **La fonte Superposé est une fonte d'apprentissage.** Les lettres du dessous
   sont à 46 %, la phonétique à 30 % (plus petite que les lettres) et c'est une
-  transcription simplifiée. `oi` (`wa`,
+  transcription simplifiée. La couleur (vermillon pour le son) n'est peinte que
+  par les moteurs qui lisent `COLR` ; sinon le glyphe reste monochrome. `oi` (`wa`,
   deux symboles) y est plus large que la séquence nue : la page de test mesure
   l'écart en valeur absolue pour cette fonte.
 - **Ce n'est pas une police de labeur.** C'est une police d'affichage et

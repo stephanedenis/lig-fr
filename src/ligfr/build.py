@@ -60,13 +60,14 @@ from .table import (
     sorted_for_feature,
     uses_stem_join,
 )
+from .lexicon import ENT_SILENT_WORDS, ES_WORDS
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
 DIST = ROOT / "dist"
 
 STYLE = "Regular"
-VERSION = "0.911"
+VERSION = "0.912"
 
 #: Métriques verticales de la fonte Pile : la pile la plus haute (trois lettres
 #: dont un i pointé) monte à ~2818 unités ; l'ascendante est fixée à 2900.
@@ -471,10 +472,19 @@ def add_overlay_ligature_glyphs(font: TTFont) -> None:
     La rangée du haut est la transcription API du son ; celle du bas est la
     suite de lettres du graphème, côte à côte et réduite. Aucune lettre n'est
     empilée : ``eau`` se lit ``e a u`` sur une seule ligne, sous ``o``.
+
+    Le glyphe de base reste la superposition monochrome (repli des moteurs sans
+    ``COLR``) ; le son et les lettres sont aussi dessinés dans deux glyphes
+    séparés, et une table ``COLR`` les peint en deux couleurs : l'encre pour les
+    lettres, le vermillon pour le phonétique. La couleur ne sert qu'à
+    distinguer les deux étages ; le texte, lui, ne change pas.
     """
+    from fontTools.colorLib.builder import buildCOLR, buildCPAL
+
     glyf = font["glyf"]
     hmtx = font["hmtx"]
     glyph_set = font.getGlyphSet()
+    color_layers: dict[str, list[tuple[str, int]]] = {}
     for lig in LIGATURES:
         sound = _ipa_placements(font, lig.sound)
         letters: list[tuple[str, float]] = []
@@ -492,41 +502,55 @@ def add_overlay_ligature_glyphs(font: TTFont) -> None:
         advance = round(max(sound_width, letter_width) + 2 * OVERLAY_PADDING)
 
         pen = TTGlyphPen(None)
+        sound_pen = TTGlyphPen(None)
+        letters_pen = TTGlyphPen(None)
         sound_x = (advance - sound_width) / 2 - sound_min * OVERLAY_SOUND_SCALE
         for name, origin in sound:
-            _replay_transformed(
-                pen,
-                glyph_set,
-                name,
-                (
-                    OVERLAY_SOUND_SCALE,
-                    0,
-                    0,
-                    OVERLAY_SOUND_SCALE,
-                    sound_x + origin * OVERLAY_SOUND_SCALE,
-                    OVERLAY_TOP_BASELINE,
-                ),
+            transform = (
+                OVERLAY_SOUND_SCALE,
+                0,
+                0,
+                OVERLAY_SOUND_SCALE,
+                sound_x + origin * OVERLAY_SOUND_SCALE,
+                OVERLAY_TOP_BASELINE,
             )
+            _replay_transformed(pen, glyph_set, name, transform)
+            _replay_transformed(sound_pen, glyph_set, name, transform)
         letter_x = (advance - letter_width) / 2 - letter_min * OVERLAY_LETTER_SCALE
         for name, origin in letters:
-            _replay_transformed(
-                pen,
-                glyph_set,
-                name,
-                (
-                    OVERLAY_LETTER_SCALE,
-                    0,
-                    0,
-                    OVERLAY_LETTER_SCALE,
-                    letter_x + origin * OVERLAY_LETTER_SCALE,
-                    OVERLAY_BOTTOM_BASELINE,
-                ),
+            transform = (
+                OVERLAY_LETTER_SCALE,
+                0,
+                0,
+                OVERLAY_LETTER_SCALE,
+                letter_x + origin * OVERLAY_LETTER_SCALE,
+                OVERLAY_BOTTOM_BASELINE,
             )
+            _replay_transformed(pen, glyph_set, name, transform)
+            _replay_transformed(letters_pen, glyph_set, name, transform)
 
-        glyph = pen.glyph()
-        glyph.recalcBounds(glyf)
-        glyf[lig.glyph] = glyph
-        hmtx[lig.glyph] = (advance, glyph.xMin)
+        sound_name = f"{lig.glyph}.sound"
+        letters_name = f"{lig.glyph}.letters"
+        for name, target in (
+            (lig.glyph, pen),
+            (sound_name, sound_pen),
+            (letters_name, letters_pen),
+        ):
+            glyph = target.glyph()
+            glyph.recalcBounds(glyf)
+            glyf[name] = glyph
+            hmtx[name] = (advance, glyph.xMin)
+        color_layers[lig.glyph] = [(letters_name, 0), (sound_name, 1)]
+
+    font["COLR"] = buildCOLR(color_layers, version=0)
+    font["CPAL"] = buildCPAL(
+        [
+            [
+                (0.11, 0.10, 0.098, 1.0),  # encre
+                (0.65, 0.23, 0.17, 1.0),   # vermillon
+            ]
+        ]
+    )
 
 
 def _apply_overlay_metrics(font: TTFont) -> None:
@@ -640,9 +664,10 @@ def add_non_nasal_duplicates(font: TTFont) -> None:
 
 
 def add_context_duplicates(font: TTFont) -> None:
-    """Duplicata de ``e`` pour les ligatures contextuelles ``et`` et ``ez``."""
+    """Duplicata de ``e`` pour les ligatures et blocages contextuels."""
     _add_composite(font, "e.et", [("e", 0)])
     _add_composite(font, "e.ez", [("e", 0)])
+    _add_composite(font, "e.ent", [("e", 0)])
 
 
 #: Ponctuations et espaces qui peuvent suivre une lettre muette finale.
@@ -658,6 +683,49 @@ def _glyph_class(font: TTFont, codepoints) -> str:
     return " ".join(sorted({cmap[code] for code in codepoints if code in cmap}))
 
 
+def _word_glyphs(font: TTFont, word: str, geminate: bool = True) -> list[str]:
+    """Noms de glyphes d'un mot, avec ou sans la gémination de ``clig``.
+
+    Selon le moteur, ``clig`` peut passer avant ou après ``calt``. On génère
+    donc les deux formes du préfixe : ``p r e n n`` et ``p r e n.gem``.
+    """
+    cmap = font.getBestCmap()
+    names: list[str] = []
+    index = 0
+    while index < len(word):
+        char = word[index]
+        if (
+            geminate
+            and char in GEMINATION
+            and index + 1 < len(word)
+            and word[index + 1] == char
+        ):
+            names.append(f"{char}.gem")
+            index += 2
+            continue
+        name = cmap.get(ord(char))
+        if name is None:
+            raise KeyError(f"glyphe absent d'Inter pour {char!r} dans {word!r}")
+        names.append(name)
+        index += 1
+    return names
+
+
+def _ent_prefixes(font: TTFont) -> list[str]:
+    """Préfixes de glyphes des verbes en ``-ent``, bruts et géminés."""
+    prefixes: list[tuple[str, ...]] = []
+    seen: set[tuple[str, ...]] = set()
+    for word in ENT_SILENT_WORDS:
+        if not word.endswith("ent"):
+            raise ValueError(f"forme verbale sans -ent : {word!r}")
+        for geminate in (False, True):
+            glyphs = tuple(_word_glyphs(font, word[:-3], geminate=geminate))
+            if glyphs not in seen:
+                seen.add(glyphs)
+                prefixes.append(glyphs)
+    return [" ".join(glyphs) for glyphs in prefixes]
+
+
 def feature_text(font: TTFont) -> str:
     """Le code FEA compilé dans la table GSUB."""
     ligature_rules = "\n".join(
@@ -669,6 +737,20 @@ def feature_text(font: TTFont) -> str:
         f"  sub {letter} {letter} by {letter}.gem;" for letter in GEMINATION
     )
     breaks = _glyph_class(font, SILENT_BREAKS)
+    es_onsets = " ".join(sorted({word[0] for word in ES_WORDS}))
+    es_rules = "\n".join(
+        f"  sub {break_glyph} [{es_onsets}] e' s' [{breaks}] by es.liga;"
+        for break_glyph in breaks.split()
+    )
+    ent_prefixes = _ent_prefixes(font)
+    block_ent_rules = "\n".join(
+        f"  sub [{breaks}] {prefix} e' n t [{breaks}] by e.ent;\n"
+        f"  sub {prefix} e' n t [{breaks}] by e.ent;"
+        for prefix in ent_prefixes
+    )
+    ent_silent_rules = f"""\
+  sub e.ent' n t [{breaks}] by e.sup;
+  sub e.sup n' t [{breaks}] by n.sup;"""
     letters = LETTERS_EXCEPT_PB + " p b " + " ".join(f"{letter}.gem" for letter in GEMINATION)
     plain_vowels = " ".join(
         name for name in VOWELS.split() if name not in {"egrave", "ecircumflex"}
@@ -728,6 +810,25 @@ lookup ET_LIG {{
   sub e.ez z by ez.liga;
 }} ET_LIG;
 
+# es : dans les monosyllabes les, des, mes, ses, ces, tes, le es final note
+# /ɛ/ ; le s n'est pas une lettre muette. La ligature exige une coupure avant
+# le mot (espace ou ponctuation) pour ne pas toucher « tables » ni « notes ».
+lookup ES_LIG {{
+{es_rules}
+}} ES_LIG;
+
+# -ent verbal : le bloc entier est muet (chantent, parlent…). Le lexique évite
+# « content », « vent », « dent », « agent », « client », « souvent »… La
+# lookup BLOCK_ENT change le e en e.ent pour empêcher la ligature « en » ;
+# la couche calt met ensuite le bloc en exposant.
+lookup BLOCK_ENT {{
+{block_ent_rules}
+}} BLOCK_ENT;
+
+lookup ENT_SILENT {{
+{ent_silent_rules}
+}} ENT_SILENT;
+
 # Lettres muettes finales : e muet (après deux lettres au moins), s, t, d,
 # x, p, z, c après n/r. La fonction calt est active par défaut ; ses lookups
 # sont fusionnés dans le calt d'Inter. Elle passe avant les ligatures pour
@@ -737,6 +838,7 @@ lookup SILENT {{
 }} SILENT;
 
 feature calt {{
+  lookup ENT_SILENT;
   lookup SILENT;
 }} calt;
 
@@ -764,8 +866,10 @@ lookup LIGATURES {{
 }} LIGATURES;
 
 feature liga {{
+  lookup ES_LIG;
   lookup ET_CONTEXT;
   lookup ET_LIG;
+  lookup BLOCK_ENT;
   lookup BLOCK_NASAL;
   lookup LIGATURES;
 }} liga;

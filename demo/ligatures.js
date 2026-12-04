@@ -61,6 +61,12 @@ window.LIGATURES = [
     "note": "z final muet"
   },
   {
+    "grapheme": "es",
+    "sound": "ɛ",
+    "example": "les",
+    "note": "monosyllabes les, des, mes, ses, ces, tes"
+  },
+  {
     "grapheme": "eu",
     "sound": "ø",
     "example": "deux",

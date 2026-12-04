@@ -100,12 +100,19 @@ def overlay_shaper(overlaid) -> Shaper:
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_every_ligature_is_one_glyph(shaper: Shaper, lig) -> None:
     # et/ez sont contextuelles : il leur faut une espace ou une ponctuation.
-    assert shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
+    # es ne se forme qu'après une coupure et une consonne initiale (les, des…).
+    if lig.grapheme == "es":
+        assert shaper.shape(" les ") == ["space", "l", "es.liga", "space"]
+        return
+    if lig.grapheme == "es":
+        assert shaper.shape(" les ") == ["space", "l", lig.glyph, "space"]
+    else:
+        assert shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
 
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_ligature_is_narrower(shaper: Shaper, lig) -> None:
-    text = lig.grapheme + " "
+    text = " les " if lig.grapheme == "es" else lig.grapheme + " "
     on = shaper.width(text, features={"liga": True, "calt": False})
     off = shaper.width(text, features={"liga": False, "calt": False})
     assert on < off
@@ -227,7 +234,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.91, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.912, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -284,7 +291,7 @@ SILENT = {
     "doigts ": ["d", "oi.liga", "g.sup", "t.sup", "s.sup", "space"],
     "vingt ": ["v", "in.liga", "g.sup", "t.sup", "space"],
     "sang ": ["s", "an.liga", "g.sup", "space"],
-    "les ": ["l", "e", "s.sup", "space"],
+    " les ": ["space", "l", "es.liga", "space"],
     "êtes ": ["ecircumflex", "t", "e", "s.sup", "space"],
 }
 
@@ -301,6 +308,81 @@ def test_et_ez_ligatures(shaper: Shaper) -> None:
     assert shaper.shape("chantez ") == ["ch.liga", "an.liga", "t", "ez.liga", "space"]
     assert "et.liga" not in shaper.shape("chouette ")
     assert "ez.liga" not in shaper.shape("gaz ")
+
+
+def test_es_ligature_is_contextual(shaper: Shaper) -> None:
+    """« es » = /ɛ/ dans les monosyllabes, pas dans « tables » ni « notes »."""
+    assert shaper.shape(" les ") == ["space", "l", "es.liga", "space"]
+    for word in ("des", "mes", "ses", "ces", "tes"):
+        assert shaper.shape(f" {word} ") == [
+            "space",
+            word[0],
+            "es.liga",
+            "space",
+        ]
+    assert "es.liga" not in shaper.shape(" tables ")
+    assert "es.liga" not in shaper.shape(" notes ")
+    assert "es.liga" not in shaper.shape(" pères ")
+    # La règle exige une coupure avant le mot, comme les autres contextuelles.
+    assert "es.liga" not in shaper.shape("les ")
+    assert "es.liga" not in shaper.shape("les")
+
+
+def test_es_ligature_can_be_disabled(shaper: Shaper) -> None:
+    shaped = shaper.shape(" les ", features={"liga": False})
+    assert shaped == ["space", "l", "e", "s.sup", "space"]
+
+
+def test_ent_silent_verbs(shaper: Shaper) -> None:
+    """Le bloc « ent » des troisièmes personnes est entièrement muet."""
+    assert shaper.shape(" chantent ") == [
+        "space",
+        "ch.liga",
+        "an.liga",
+        "t",
+        "e.sup",
+        "n.sup",
+        "t.sup",
+        "space",
+    ]
+    assert shaper.shape(" prennent ") == [
+        "space",
+        "p",
+        "r",
+        "e",
+        "n.gem",
+        "e.sup",
+        "n.sup",
+        "t.sup",
+        "space",
+    ]
+    assert shaper.shape(" attendent ") == [
+        "space",
+        "a",
+        "t.gem",
+        "en.liga",
+        "d",
+        "e.sup",
+        "n.sup",
+        "t.sup",
+        "space",
+    ]
+    # Les noms et adjectifs homographes gardent leur « en » nasal et leur t muet.
+    assert shaper.shape("content ") == [
+        "c",
+        "on.liga",
+        "t",
+        "en.liga",
+        "t.sup",
+        "space",
+    ]
+    assert shaper.shape("vent ") == ["v", "en.liga", "t.sup", "space"]
+
+
+def test_ent_silent_can_be_disabled(shaper: Shaper) -> None:
+    shaped = shaper.shape(" chantent ", features={"calt": False})
+    assert "e.ent" in shaped
+    assert not any(name.endswith(".sup") for name in shaped)
 
 
 def test_silent_e_needs_a_following_break(shaper: Shaper) -> None:
@@ -400,7 +482,13 @@ def test_two_letter_stacks_follow_the_top_line(stack_font: TTFont) -> None:
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_every_ligature_is_one_glyph_in_the_pile(stack_shaper: Shaper, lig) -> None:
-    assert stack_shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
+    if lig.grapheme == "es":
+        assert stack_shaper.shape(" les ") == ["space", "l", "es.liga", "space"]
+        return
+    if lig.grapheme == "es":
+        assert stack_shaper.shape(" les ") == ["space", "l", lig.glyph, "space"]
+    else:
+        assert stack_shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
 
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
@@ -487,7 +575,13 @@ def test_overlay_glyph_has_two_tiers(overlay_font: TTFont, lig) -> None:
 
 @pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
 def test_every_ligature_is_one_glyph_in_the_overlay(overlay_shaper: Shaper, lig) -> None:
-    assert overlay_shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
+    if lig.grapheme == "es":
+        assert overlay_shaper.shape(" les ") == ["space", "l", "es.liga", "space"]
+        return
+    if lig.grapheme == "es":
+        assert overlay_shaper.shape(" les ") == ["space", "l", lig.glyph, "space"]
+    else:
+        assert overlay_shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
 
 
 @pytest.mark.parametrize(
@@ -503,6 +597,24 @@ def test_three_letter_overlay_is_side_by_side(
     piled = stack_font["glyf"][lig.glyph]
     assert (over.yMax - over.yMin) < (piled.yMax - piled.yMin)
     assert overlay_font["hmtx"][lig.glyph][0] > 1.25 * stack_font["hmtx"][lig.glyph][0]
+
+
+def test_overlay_has_two_colours(overlay_font: TTFont) -> None:
+    """COLR : les lettres à l'encre (0), le phonétique au vermillon (1)."""
+    assert "COLR" in overlay_font
+    assert "CPAL" in overlay_font
+    colr = overlay_font["COLR"]
+    assert colr.version == 0
+    for lig in LIGATURES:
+        layers = colr.ColorLayers[lig.glyph]
+        assert len(layers) == 2, lig.glyph
+        names = [layer.name for layer in layers]
+        assert f"{lig.glyph}.letters" in names, lig.glyph
+        assert f"{lig.glyph}.sound" in names, lig.glyph
+        assert {layer.colorID for layer in layers} == {0, 1}, lig.glyph
+    cpal = overlay_font["CPAL"]
+    assert len(cpal.palettes) == 1
+    assert len(cpal.palettes[0]) >= 2
 
 
 def test_overlay_sound_is_smaller_than_letters() -> None:

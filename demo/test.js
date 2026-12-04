@@ -175,9 +175,12 @@
     const positives = positiveCases();
     let posPass = 0;
     for (const lig of positives) {
-      const needsBreak = lig.grapheme === "et" || lig.grapheme === "ez";
-      const trigger = (text) => (needsBreak ? `${text}\u00A0` : text);
-      const measured = `${lig.example} `;
+      const needsLeading = lig.grapheme === "es";
+      const needsTrailing =
+        lig.grapheme === "et" || lig.grapheme === "ez" || needsLeading;
+      const trigger = (text) =>
+        `${needsLeading ? "\u00A0" : ""}${text}${needsTrailing ? "\u00A0" : ""}`;
+      const measured = `${trigger(lig.example)} `;
       const on = measure(measured, true, true, false);
       const off = measure(measured, false, true, false);
       const delta = drop(on, off);

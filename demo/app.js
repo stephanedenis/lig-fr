@@ -86,14 +86,17 @@
   };
 
   for (const lig of window.LIGATURES) {
-    const needsBreak = lig.grapheme === "et" || lig.grapheme === "ez";
-    const trigger = (text) => (needsBreak ? `${text}\u00A0` : text);
+    const needsLeading = lig.grapheme === "es";
+    const needsTrailing =
+      lig.grapheme === "et" || lig.grapheme === "ez" || needsLeading;
+    const trigger = (text) =>
+      `${needsLeading ? "\u00A0" : ""}${text}${needsTrailing ? "\u00A0" : ""}`;
     const row = document.createElement("tr");
     row.append(
       cell("td", "grapheme", trigger(lig.grapheme)),
       cell("td", "sound", lig.sound),
       cell("td", "example", lig.example),
-      cell("td", "rendered", `${lig.example}\u00A0`),
+      cell("td", "rendered", trigger(lig.example)),
       cell("td", "remark", lig.note || "—"),
     );
     tbody.append(row);
