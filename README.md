@@ -52,7 +52,7 @@ lient pas.
 |---|---|---|
 | **Lig-FR** | lettres soudées : hampes superposées, contours fusionnés | lecture courante |
 | **Lig-FR Pile** | lettres empilées verticalement, réduites à 62 % ; deux lettres suivent la ligne du haut et dépassent en bas, trois restent sur la ligne de base | apprentissage : chaque lettre reste distincte |
-| **Lig-FR Superposé** | deux étages : la transcription API au-dessus, les lettres du graphème côte à côte en dessous, réduites à 46 % | voir le son et l'écriture d'un même coup d'œil |
+| **Lig-FR Superposé** | deux étages : la transcription API au-dessus (30 %), les lettres du graphème côte à côte en dessous (46 %) | voir le son et l'écriture d'un même coup d'œil |
 
 La fonte Pile garde la même table, les mêmes fonctions `clig`, `calt` et `liga`,
 et les mêmes règles contextuelles. Seul le dessin des 27 ligatures change :
@@ -317,16 +317,18 @@ transcription API au-dessus. Le dessin est produit par
 `add_overlay_ligature_glyphs` :
 
 - **rangée du haut** : la transcription API du son (`f`, `ʃ`, `ɑ̃`…), réduite à
-  **64 %** ; le tilde des nasales est centré sur l'encre de la voyelle, car
-  Inter n'ancre pas `ɔ` et `œ` ;
+  **30 %** — plus petite que les lettres, c'est une annotation ; le tilde des
+  nasales est centré sur l'encre de la voyelle, car Inter n'ancre pas `ɔ` et
+  `œ` ;
 - **rangée du bas** : les lettres du graphème, réduites à **46 %**, sur une
   seule ligne et dans l'ordre de l'écriture (`p h` sous `f`, `e a u` sous `o`) ;
 - les deux rangées sont **centrées** dans la largeur du glyphe ; l'avance est la
   plus large des deux, plus 30 unités de chaque côté ;
 - la ligne de base reste celle des lettres : le petit `p h` s'aligne sur le
   reste du mot, la phonétique monte au-dessus ;
-- les deux étages ne se touchent pas (le `ʃ` descend à 800, le point du `i`
-  monte à 708) ; aucune union booléenne n'est nécessaire ;
+- les deux étages ne se touchent pas : la phonétique est plus courte et plus
+  haute, les lettres tiennent sous elle ; aucune union booléenne n'est
+  nécessaire ;
 - l'ascendante est portée à 2200 unités, la descendante à −500 ; prévoir
   `line-height: 1.5`.
 
@@ -363,7 +365,8 @@ transcription API au-dessus. Le dessin est produit par
   les piles montent haut ou descendent bas : prévoir un interlignage de 1,9 à
   2,1. Elle sert à voir l'écriture source, pas à composer un long texte.
 - **La fonte Superposé est une fonte d'apprentissage.** Les lettres du dessous
-  sont à 46 % et la phonétique est une transcription simplifiée. `oi` (`wa`,
+  sont à 46 %, la phonétique à 30 % (plus petite que les lettres) et c'est une
+  transcription simplifiée. `oi` (`wa`,
   deux symboles) y est plus large que la séquence nue : la page de test mesure
   l'écart en valeur absolue pour cette fonte.
 - **Ce n'est pas une police de labeur.** C'est une police d'affichage et

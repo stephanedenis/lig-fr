@@ -474,7 +474,7 @@ def test_overlay_metrics_fit_the_two_tiers(overlay_font: TTFont) -> None:
 def test_overlay_glyph_has_two_tiers(overlay_font: TTFont, lig) -> None:
     """Le glyphe a deux zones d'encre séparées : phonétique en haut, lettres en bas."""
     glyph = overlay_font["glyf"][lig.glyph]
-    assert glyph.yMax > 1800, lig.glyph
+    assert glyph.yMax > 1400, lig.glyph
     assert -300 < glyph.yMin <= 0, lig.glyph
     coordinates, _, _ = glyph.getCoordinates(overlay_font["glyf"])
     ys = [point[1] for point in coordinates]
@@ -503,6 +503,13 @@ def test_three_letter_overlay_is_side_by_side(
     piled = stack_font["glyf"][lig.glyph]
     assert (over.yMax - over.yMin) < (piled.yMax - piled.yMin)
     assert overlay_font["hmtx"][lig.glyph][0] > 1.25 * stack_font["hmtx"][lig.glyph][0]
+
+
+def test_overlay_sound_is_smaller_than_letters() -> None:
+    """Le phonétique est une annotation : il doit rester plus petit que les lettres."""
+    from ligfr.table import OVERLAY_LETTER_SCALE, OVERLAY_SOUND_SCALE
+
+    assert OVERLAY_SOUND_SCALE < OVERLAY_LETTER_SCALE
 
 
 def test_overlay_glyphs_are_simple(overlay_font: TTFont) -> None:
