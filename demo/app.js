@@ -13,6 +13,7 @@
 
   const apply = () => {
     body.classList.toggle("pile", family.value === "pile");
+    body.classList.toggle("overlay", family.value === "overlay");
     const liga = toggle.checked ? 1 : 0;
     const clig = gemination.checked ? 1 : 0;
     const calt = silent.checked ? 1 : 0;
@@ -50,7 +51,9 @@
       gemination.checked = saved.gem !== false;
       silent.checked = saved.silent !== false;
       historical.checked = saved.history === true;
-      family.value = saved.family === "pile" ? "pile" : "fused";
+      family.value = ["pile", "overlay"].includes(saved.family)
+        ? saved.family
+        : "fused";
       size.value = saved.size || size.value;
     }
   } catch (_) {
@@ -66,6 +69,8 @@
   const params = new URLSearchParams(window.location.search);
   if (params.get("fonte") === "pile") {
     family.value = "pile";
+  } else if (["overlay", "superpose"].includes(params.get("fonte"))) {
+    family.value = "overlay";
   }
 
   apply();

@@ -41,6 +41,17 @@ def stack_font(stacked) -> TTFont:
     return TTFont(stacked["ttf"])
 
 
+@pytest.fixture(scope="session")
+def overlaid(tmp_path_factory) -> dict[str, Path]:
+    out = tmp_path_factory.mktemp("ligfr-superpose")
+    return build(out_dir=out, verbose=False, variant=VARIANTS[2])
+
+
+@pytest.fixture(scope="session")
+def overlay_font(overlaid) -> TTFont:
+    return TTFont(overlaid["ttf"])
+
+
 class Shaper:
     """Petit façonneur HarfBuzz, avec noms de glyphes lisibles."""
 
@@ -74,6 +85,11 @@ def shaper(built) -> Shaper:
 @pytest.fixture(scope="session")
 def stack_shaper(stacked) -> Shaper:
     return Shaper(stacked["ttf"])
+
+
+@pytest.fixture(scope="session")
+def overlay_shaper(overlaid) -> Shaper:
+    return Shaper(overlaid["ttf"])
 
 
 # ---------------------------------------------------------------------------
@@ -211,7 +227,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.9, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.91, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:
@@ -435,6 +451,110 @@ def test_stack_shaping(stack_shaper: Shaper) -> None:
     ]
 
 
+# ---------------------------------------------------------------------------
+# La fonte Superposé : phonétique au-dessus, lettres en dessous
+# ---------------------------------------------------------------------------
+
+
+def test_overlay_family_names(overlay_font: TTFont) -> None:
+    assert overlay_font["name"].getDebugName(1) == "Lig-FR Superposé"
+    assert overlay_font["name"].getDebugName(6) == "LigFRSuperpose-Regular"
+
+
+def test_overlay_metrics_fit_the_two_tiers(overlay_font: TTFont) -> None:
+    assert overlay_font["hhea"].ascent == 2200
+    assert overlay_font["hhea"].descent == -500
+    tallest = max(overlay_font["glyf"][lig.glyph].yMax for lig in LIGATURES)
+    lowest = min(overlay_font["glyf"][lig.glyph].yMin for lig in LIGATURES)
+    assert tallest <= overlay_font["hhea"].ascent
+    assert lowest >= overlay_font["hhea"].descent
+
+
+@pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
+def test_overlay_glyph_has_two_tiers(overlay_font: TTFont, lig) -> None:
+    """Le glyphe a deux zones d'encre séparées : phonétique en haut, lettres en bas."""
+    glyph = overlay_font["glyf"][lig.glyph]
+    assert glyph.yMax > 1800, lig.glyph
+    assert -300 < glyph.yMin <= 0, lig.glyph
+    coordinates, _, _ = glyph.getCoordinates(overlay_font["glyf"])
+    ys = [point[1] for point in coordinates]
+    assert any(y < 700 for y in ys), lig.glyph
+    assert any(y > 800 for y in ys), lig.glyph
+    # Personne ne traverse la bande vide entre les deux étages : le point du i
+    # monte à 708, le ʃ descend à 800.
+    assert not any(720 <= y <= 780 for y in ys), lig.glyph
+
+
+@pytest.mark.parametrize("lig", LIGATURES, ids=[lig.grapheme for lig in LIGATURES])
+def test_every_ligature_is_one_glyph_in_the_overlay(overlay_shaper: Shaper, lig) -> None:
+    assert overlay_shaper.shape(lig.grapheme + " ") == [lig.glyph, "space"]
+
+
+@pytest.mark.parametrize(
+    "lig",
+    [lig for lig in LIGATURES if len(lig.sequence) == 3],
+    ids=[lig.grapheme for lig in LIGATURES if len(lig.sequence) == 3],
+)
+def test_three_letter_overlay_is_side_by_side(
+    overlay_font: TTFont, stack_font: TTFont, lig
+) -> None:
+    """Les trois lettres restent côte à côte : plus large et moins haut que la Pile."""
+    over = overlay_font["glyf"][lig.glyph]
+    piled = stack_font["glyf"][lig.glyph]
+    assert (over.yMax - over.yMin) < (piled.yMax - piled.yMin)
+    assert overlay_font["hmtx"][lig.glyph][0] > 1.25 * stack_font["hmtx"][lig.glyph][0]
+
+
+def test_overlay_glyphs_are_simple(overlay_font: TTFont) -> None:
+    for lig in LIGATURES:
+        glyph = overlay_font["glyf"][lig.glyph]
+        assert glyph.numberOfContours > 0, lig.glyph
+        assert not getattr(glyph, "components", []), lig.glyph
+
+
+def test_overlay_glyphs_are_not_encoded(overlay_font: TTFont) -> None:
+    encoded = set(overlay_font.getBestCmap().values())
+    for lig in LIGATURES:
+        assert lig.glyph not in encoded, lig.glyph
+
+
+def test_overlay_shaping(overlay_shaper: Shaper) -> None:
+    assert overlay_shaper.shape("phare") == ["ph.liga", "a", "r", "e"]
+    assert overlay_shaper.shape("pain") == ["p", "ain.liga"]
+    assert overlay_shaper.shape("bonne ") == ["b", "o", "n.gem", "e.sup", "space"]
+    assert overlay_shaper.shape("chat ") == ["ch.liga", "a", "t.sup", "space"]
+    assert overlay_shaper.shape("maisons ") == [
+        "m",
+        "ai.liga",
+        "s",
+        "on.liga",
+        "s.sup",
+        "space",
+    ]
+    assert overlay_shaper.shape("et ") == ["et.liga", "space"]
+    assert overlay_shaper.shape("nez ") == ["n", "ez.liga", "space"]
+    assert overlay_shaper.shape("années ") == [
+        "a",
+        "n.gem",
+        "eacute",
+        "e.sup",
+        "s.sup",
+        "space",
+    ]
+    assert overlay_shaper.shape("grands ") == [
+        "g",
+        "r",
+        "an.liga",
+        "d.sup",
+        "s.sup",
+        "space",
+    ]
+
+
+def test_overlay_historical_long_s(overlay_shaper: Shaper) -> None:
+    assert "longs" in overlay_shaper.shape("maison", features={"ss09": True})
+
+
 def test_ss09_feature_exists(font: TTFont) -> None:
     tags = {
         record.FeatureTag
@@ -488,6 +608,10 @@ def test_demo_assets_exist() -> None:
         "demo/ligatures.js",
         "dist/LigFR-Regular.woff2",
         "dist/LigFR-Regular.ttf",
+        "dist/LigFRPile-Regular.woff2",
+        "dist/LigFRPile-Regular.ttf",
+        "dist/LigFRSuperpose-Regular.woff2",
+        "dist/LigFRSuperpose-Regular.ttf",
     ):
         assert (ROOT / relative).is_file(), relative
 

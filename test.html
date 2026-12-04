@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tests navigateur — Lig-FR</title>
   <meta name="description" content="Vérification dans le navigateur des ligatures et des blocages contextuels de la police Lig-FR.">
-  <link rel="stylesheet" href="demo/style.css?v=12">
-  <link rel="stylesheet" href="demo/test.css?v=12">
-  <script src="demo/ligatures.js?v=10" defer></script>
-  <script src="demo/test.js?v=10" defer></script>
+  <link rel="stylesheet" href="demo/style.css?v=13">
+  <link rel="stylesheet" href="demo/test.css?v=13">
+  <script src="demo/ligatures.js?v=11" defer></script>
+  <script src="demo/test.js?v=11" defer></script>
 </head>
 <body class="liga-on test-page">
   <nav class="lang-switch" aria-label="Langue">
@@ -35,7 +35,8 @@
         <span>Fonte</span>
         <select id="family">
           <option value="fused">Lig-FR (soudée)</option>
-          <option value="pile">Lig-FR Pile (superposée)</option>
+          <option value="pile">Lig-FR Pile (empilée)</option>
+          <option value="overlay">Lig-FR Superposé (phonétique)</option>
         </select>
       </label>
     </div>
@@ -69,8 +70,9 @@
       <h2>1. Les vingt-sept ligatures</h2>
       <p class="section-lede">
         Chaque mot contient le graphème. La ligature est considérée active si le
-        mot perd au moins 3&nbsp;% de largeur quand <code class="mono">liga</code>
-        passe de 0 à 1.
+        mot change de largeur d'au moins 3&nbsp;% (0,5&nbsp;% pour la fonte
+        Superposé, dont la rangée phonétique peut compenser la réduction de
+        largeur). Avec Superposé, l'écart est mesuré en valeur absolue.
       </p>
       <div class="table-wrap">
         <table class="test-table">

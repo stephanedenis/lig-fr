@@ -48,6 +48,11 @@ from .table import (
     GEMINATION_GAP,
     LIGATURES,
     OVERLAP,
+    OVERLAY_BOTTOM_BASELINE,
+    OVERLAY_LETTER_SCALE,
+    OVERLAY_PADDING,
+    OVERLAY_SOUND_SCALE,
+    OVERLAY_TOP_BASELINE,
     SILENT_LETTERS,
     STACK_GAP,
     STACK_PADDING,
@@ -61,13 +66,20 @@ BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
 DIST = ROOT / "dist"
 
 STYLE = "Regular"
-VERSION = "0.900"
+VERSION = "0.910"
 
 #: Métriques verticales de la fonte Pile : la pile la plus haute (trois lettres
 #: dont un i pointé) monte à ~2818 unités ; l'ascendante est fixée à 2900.
 STACK_ASCENDER = 2900
 STACK_DESCENDER = -900
 STACK_LINE_GAP = 80
+
+#: Métriques verticales de la fonte Superposé : le ʃ de /ʃ/ monte à 2116
+#: unités et descend à 800 ; les lettres du dessous, posées sur la ligne de
+#: base, descendent à −239. L'ascendante laisse un peu d'air au-dessus.
+OVERLAY_ASCENDER = 2200
+OVERLAY_DESCENDER = -500
+OVERLAY_LINE_GAP = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,11 +88,18 @@ class Variant:
     family: str
     ps_name: str
     stack: bool = False
+    overlay: bool = False
 
 
 VARIANTS = (
     Variant("fused", "Lig-FR", "LigFR-Regular"),
     Variant("stack", "Lig-FR Pile", "LigFRPile-Regular", stack=True),
+    Variant(
+        "overlay",
+        "Lig-FR Superposé",
+        "LigFRSuperpose-Regular",
+        overlay=True,
+    ),
 )
 
 #: Glyphes considérés comme des voyelles pour le blocage des nasales.
@@ -302,10 +321,13 @@ def _aperture_glyph(
     return glyph, offsets[-1] + hmtx[sequence[-1]][0]
 
 
-def add_ligature_glyphs(font: TTFont, stack: bool = False) -> None:
-    """Compose les ligatures : soudées, ou empilées pour la fonte Pile."""
-    if stack:
+def add_ligature_glyphs(font: TTFont, variant: Variant) -> None:
+    """Compose les ligatures : soudées, empilées ou superposées."""
+    if variant.stack:
         add_stacked_ligature_glyphs(font)
+        return
+    if variant.overlay:
+        add_overlay_ligature_glyphs(font)
         return
     glyf = font["glyf"]
     hmtx = font["hmtx"]
@@ -395,6 +417,133 @@ def add_stacked_ligature_glyphs(font: TTFont) -> None:
         glyph.recalcBounds(glyf)
         glyf[lig.glyph] = glyph
         hmtx[lig.glyph] = (advance, glyph.xMin)
+
+
+def _replay_transformed(pen, glyph_set, name: str, transform) -> None:
+    """Dessine un glyphe décomposé dans un autre, avec une transformation."""
+    recording = DecomposingRecordingPen(glyph_set)
+    glyph_set[name].draw(recording)
+    recording.replay(TransformPen(pen, transform))
+
+
+def _ink_bounds(placements: list[tuple[str, float]], glyf) -> tuple[float, float]:
+    """Étendue horizontale de l'encre d'une rangée de glyphes placés."""
+    left = min(origin + glyf[name].xMin for name, origin in placements)
+    right = max(origin + glyf[name].xMax for name, origin in placements)
+    return left, right
+
+
+def _ipa_placements(font: TTFont, sound: str) -> list[tuple[str, float]]:
+    """Glyphes et origines de la transcription API, tilde combinant inclus.
+
+    Le tilde de ``ɑ̃``, ``ɛ̃``, ``ɔ̃`` et ``œ̃`` est centré sur l'encre de la
+    voyelle qui précède. Inter ne fournit pas d'ancrage pour ``ɔ`` et ``œ`` :
+    le positionnement est donc calculé ici, pas emprunté au GPOS.
+    """
+    cmap = font.getBestCmap()
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    placements: list[tuple[str, float]] = []
+    pen_x = 0.0
+    for char in sound:
+        if char == "\u0303":
+            if not placements:
+                raise ValueError(f"tilde combinant sans voyelle : {sound}")
+            base_name, base_x = placements[-1]
+            base = glyf[base_name]
+            name = cmap[ord(char)]
+            tilde = glyf[name]
+            center = base_x + (base.xMin + base.xMax) / 2
+            tilde_x = center - (tilde.xMin + tilde.xMax) / 2
+            placements.append((name, tilde_x))
+            continue
+        name = cmap.get(ord(char))
+        if name is None:
+            raise KeyError(f"glyphe API absent d'Inter : {char!r} ({sound})")
+        placements.append((name, pen_x))
+        pen_x += hmtx[name][0]
+    return placements
+
+
+def add_overlay_ligature_glyphs(font: TTFont) -> None:
+    """Superpose deux étages : la phonétique au-dessus, les lettres en dessous.
+
+    La rangée du haut est la transcription API du son ; celle du bas est la
+    suite de lettres du graphème, côte à côte et réduite. Aucune lettre n'est
+    empilée : ``eau`` se lit ``e a u`` sur une seule ligne, sous ``o``.
+    """
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    glyph_set = font.getGlyphSet()
+    for lig in LIGATURES:
+        sound = _ipa_placements(font, lig.sound)
+        letters: list[tuple[str, float]] = []
+        letters_x = 0.0
+        for name in lig.sequence:
+            if name not in glyf:
+                raise KeyError(f"glyphe de base absent d'Inter : {name}")
+            letters.append((name, letters_x))
+            letters_x += hmtx[name][0]
+
+        sound_min, sound_max = _ink_bounds(sound, glyf)
+        letter_min, letter_max = _ink_bounds(letters, glyf)
+        sound_width = (sound_max - sound_min) * OVERLAY_SOUND_SCALE
+        letter_width = (letter_max - letter_min) * OVERLAY_LETTER_SCALE
+        advance = round(max(sound_width, letter_width) + 2 * OVERLAY_PADDING)
+
+        pen = TTGlyphPen(None)
+        sound_x = (advance - sound_width) / 2 - sound_min * OVERLAY_SOUND_SCALE
+        for name, origin in sound:
+            _replay_transformed(
+                pen,
+                glyph_set,
+                name,
+                (
+                    OVERLAY_SOUND_SCALE,
+                    0,
+                    0,
+                    OVERLAY_SOUND_SCALE,
+                    sound_x + origin * OVERLAY_SOUND_SCALE,
+                    OVERLAY_TOP_BASELINE,
+                ),
+            )
+        letter_x = (advance - letter_width) / 2 - letter_min * OVERLAY_LETTER_SCALE
+        for name, origin in letters:
+            _replay_transformed(
+                pen,
+                glyph_set,
+                name,
+                (
+                    OVERLAY_LETTER_SCALE,
+                    0,
+                    0,
+                    OVERLAY_LETTER_SCALE,
+                    letter_x + origin * OVERLAY_LETTER_SCALE,
+                    OVERLAY_BOTTOM_BASELINE,
+                ),
+            )
+
+        glyph = pen.glyph()
+        glyph.recalcBounds(glyf)
+        glyf[lig.glyph] = glyph
+        hmtx[lig.glyph] = (advance, glyph.xMin)
+
+
+def _apply_overlay_metrics(font: TTFont) -> None:
+    """Donne à la fonte Superposé la boîte verticale de ses deux étages."""
+    font["hhea"].ascent = OVERLAY_ASCENDER
+    font["hhea"].descent = OVERLAY_DESCENDER
+    font["hhea"].lineGap = OVERLAY_LINE_GAP
+    os2 = font["OS/2"]
+    os2.sTypoAscender = OVERLAY_ASCENDER
+    os2.sTypoDescender = OVERLAY_DESCENDER
+    os2.sTypoLineGap = OVERLAY_LINE_GAP
+    # usWin* couvre aussi les accents hauts et bas d'Inter, pour éviter
+    # l'écrêtage des capitales accentuées dans les environnements Windows.
+    os2.usWinAscent = max(os2.usWinAscent, OVERLAY_ASCENDER)
+    os2.usWinDescent = max(os2.usWinDescent, abs(OVERLAY_DESCENDER))
+    font["head"].yMax = max(font["head"].yMax, OVERLAY_ASCENDER)
+    font["head"].yMin = min(font["head"].yMin, OVERLAY_DESCENDER)
 
 
 def _apply_stack_metrics(font: TTFont) -> None:
@@ -629,11 +778,13 @@ def _prepare_font(base_font: Path, variant: Variant) -> TTFont:
     rename(font, variant)
     add_non_nasal_duplicates(font)
     add_context_duplicates(font)
-    add_ligature_glyphs(font, stack=variant.stack)
+    add_ligature_glyphs(font, variant)
     add_gemination_glyphs(font)
     add_superscript_glyphs(font)
     if variant.stack:
         _apply_stack_metrics(font)
+    elif variant.overlay:
+        _apply_overlay_metrics(font)
     # Les glyphes ajoutés ont été enregistrés dans l'ordre ; on force la
     # reconstruction du cache inverse utilisé par feaLib.
     font.setGlyphOrder(list(font.getGlyphOrder()))

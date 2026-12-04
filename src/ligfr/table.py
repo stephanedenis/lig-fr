@@ -101,6 +101,15 @@ STACK_SCALE = 0.62
 STACK_GAP = 80
 STACK_PADDING = 20
 
+# Fonte « Superposé » : deux étages seulement. La transcription API est en
+# haut, les lettres du graphème côte à côte en dessous, réduites. Les lettres
+# ne sont jamais empilées : c'est le son qui se superpose à l'écriture.
+OVERLAY_SOUND_SCALE = 0.64
+OVERLAY_LETTER_SCALE = 0.46
+OVERLAY_TOP_BASELINE = 1100
+OVERLAY_BOTTOM_BASELINE = 0
+OVERLAY_PADDING = 30
+
 # Lettres muettes passées en exposant par la fonction calt : e final, s, t, d,
 # x, p, z, c après n/r. La règle est heuristique (voir docs/phonologie.md).
 SILENT_LETTERS = "estdxpzcg"

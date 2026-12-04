@@ -157,7 +157,30 @@ verticalement**. Le dessin est produit par `add_stacked_ligature_glyphs` :
 
 Les fonctions `liga`, `clig` et `calt` sont identiques : seuls les glyphes
 `*.liga` changent. Les piles ne se chevauchent pas, il n'y a donc pas d'union
-booléenne à faire. Prévoir `line-height: 1.7` à `1.9` pour la composition.
+booléenne à faire. Prévoir `line-height: 1.9` à `2.1` pour la composition.
+
+## La fonte Superposé
+
+La troisième famille, `Lig-FR Superposé`, ne soude ni n'empile les lettres :
+elle les garde **côte à côte** et place la transcription API au-dessus, sur
+**deux étages**. Le dessin est produit par `add_overlay_ligature_glyphs` :
+
+- rangée du haut : la transcription API à **64 %** ; le tilde des nasales est
+  centré sur l'encre de la voyelle (Inter n'a pas d'ancrage pour `ɔ` et `œ`) ;
+- rangée du bas : les lettres du graphème à **46 %**, côte à côte, dans l'ordre
+  de l'écriture (`p h` sous `f`, `e a u` sous `o`) ;
+- les deux rangées sont centrées dans la largeur du glyphe ; l'avance est la
+  plus large des deux, plus 30 unités de chaque côté ;
+- la ligne de base des lettres est conservée : le bas du glyphe s'aligne sur le
+  reste du mot, la phonétique monte au-dessus ;
+- le `ʃ` descend à 800 unités, le point du `i` du dessous monte à 708 : les deux
+  étages ne se touchent pas, il n'y a pas d'union booléenne ;
+- l'ascendante est portée à 2200 unités, la descendante à −500 ; prévoir
+  `line-height: 1.5`.
+
+Les fonctions `liga`, `clig` et `calt` sont identiques aux deux autres fontes.
+La fonte sert à voir le son et l'écriture ensemble ; les lettres du dessous à
+46 % ne sont pas prévues pour un long texte.
 
 ## et, ez : deux ligatures contextuelles
 
@@ -261,12 +284,14 @@ mot suivi d'une espace.
    de glyphes, son son API et un exemple.
 2. Vérifier que la police de base contient les glyphes de la séquence.
 3. Relancer `python tools/build.py` puis `pytest`.
-4. Contrôler le rendu : la ligature doit être soudée, plus étroite que la
-   séquence nue, et ne pas fermer une contre-forme utile.
+4. Contrôler le rendu : dans la fonte soudée, la ligature doit être soudée,
+   plus étroite que la séquence nue et ne pas fermer une contre-forme utile ;
+   dans la fonte Superposé, vérifier que la phonétique et les lettres ne se
+   touchent pas.
 5. Mettre à jour le README et, si le contexte change, ce document.
-6. Choisir la stratégie de soudure : ajouter le graphème à `STEM_JOINS` dans
-   `table.py` si les deux lettres ont une hampe au contact ; si la première
-   lettre est `c`, `e` ou `œ`, l'ouverture d'aperture s'applique
+6. Choisir la stratégie de soudure pour la fonte soudée : ajouter le graphème à
+   `STEM_JOINS` dans `table.py` si les deux lettres ont une hampe au contact ;
+   si la première lettre est `c`, `e` ou `œ`, l'ouverture d'aperture s'applique
    automatiquement (`APERTURE_FIRST`) ; sinon le recouvrement de 120 unités
    s'applique.
 

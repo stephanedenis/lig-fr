@@ -3,6 +3,10 @@
 
   const MEASURE_PX = 64;
   const POSITIVE_MIN_DROP = 0.03;
+  // Superposé : la rangée phonétique peut compenser la réduction de largeur.
+  // `oi` (`wa`, deux symboles) frôle la largeur de la séquence nue ; on se
+  // contente d'un écart mesurable pour détecter la substitution.
+  const OVERLAY_MIN_DELTA = 0.005;
   const NEGATIVE_MAX_DELTA = 0.02;
 
   // Mots qui contiennent une séquence trompeuse : la largeur ne doit pas bouger.
@@ -133,12 +137,16 @@
   const positiveCases = () =>
     Array.isArray(window.LIGATURES) ? window.LIGATURES : [];
 
-  const selectedFamily = () =>
-    document.body.classList.contains("pile") ? "Lig-FR Pile" : "Lig-FR";
+  const selectedFamily = () => {
+    if (document.body.classList.contains("pile")) return "Lig-FR Pile";
+    if (document.body.classList.contains("overlay")) return "Lig-FR Superposé";
+    return "Lig-FR";
+  };
 
   async function run() {
     els.run.disabled = true;
     const familyName = selectedFamily();
+    const overlay = document.body.classList.contains("overlay");
     setStatus("loading", `Chargement de ${familyName}…`);
     els.tbodyPos.replaceChildren();
     els.tbodyNeg.replaceChildren();
@@ -173,7 +181,13 @@
       const on = measure(measured, true, true, false);
       const off = measure(measured, false, true, false);
       const delta = drop(on, off);
-      const ok = available && delta >= POSITIVE_MIN_DROP;
+      // Superposé : la rangée phonétique peut élargir le glyphe ; c'est la
+      // présence d'une substitution qui compte, pas le sens de l'écart.
+      const ok =
+        available &&
+        (overlay
+          ? Math.abs(delta) >= OVERLAY_MIN_DELTA
+          : delta >= POSITIVE_MIN_DROP);
       if (ok) posPass += 1;
       addRow(
         els.tbodyPos,
@@ -341,13 +355,18 @@
 
   els.family.addEventListener("change", () => {
     document.body.classList.toggle("pile", els.family.value === "pile");
+    document.body.classList.toggle("overlay", els.family.value === "overlay");
     run();
   });
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get("fonte") === "pile") {
+  const fonte = params.get("fonte");
+  if (fonte === "pile") {
     els.family.value = "pile";
     document.body.classList.add("pile");
+  } else if (fonte === "overlay" || fonte === "superpose") {
+    els.family.value = "overlay";
+    document.body.classList.add("overlay");
   }
 
   els.run.addEventListener("click", run);

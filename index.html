@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lig-FR — un symbole, un son</title>
   <meta name="description" content="Lig-FR, police web française à ligatures : ph, eau, an, en, eu, in… chaque son simple en un seul symbole.">
-  <link rel="stylesheet" href="demo/style.css?v=12">
-  <script src="demo/ligatures.js?v=10" defer></script>
-  <script src="demo/app.js?v=10" defer></script>
+  <link rel="stylesheet" href="demo/style.css?v=13">
+  <script src="demo/ligatures.js?v=11" defer></script>
+  <script src="demo/app.js?v=11" defer></script>
 </head>
 <body class="liga-on">
   <nav class="lang-switch" aria-label="Langue">
@@ -49,6 +49,7 @@
         <select id="family">
           <option value="fused">Soudée</option>
           <option value="pile">Pile</option>
+          <option value="overlay">Superposé</option>
         </select>
       </label>
       <label class="range">
@@ -147,10 +148,13 @@
           <span class="mono">s</span> non final devient un <span class="mono">ſ</span>
           long (<em>maiſon</em>, <em>hiſtoire</em>), le <span class="mono">s</span>
           final reste court.</li>
-        <li><strong>Deux fontes.</strong> «&nbsp;Soudée&nbsp;» fusionne les
+        <li><strong>Trois fontes.</strong> «&nbsp;Soudée&nbsp;» fusionne les
           lettres ; «&nbsp;Pile&nbsp;» les empile verticalement, la dernière sur
           la ligne de base, pour qu'un apprenant voie encore le
-          <span class="mono">p</span> au-dessus du <span class="mono">h</span>.</li>
+          <span class="mono">p</span> au-dessus du <span class="mono">h</span> ;
+          «&nbsp;Superposé&nbsp;» place la transcription API au-dessus des
+          lettres du graphème, côte à côte et réduites, sur deux étages
+          seulement.</li>
         <li><strong>Les majuscules ne sont pas traitées.</strong> La table ne
           couvre que les bas de casse.</li>
       </ul>
@@ -172,7 +176,7 @@
 
   <footer>
     <p>
-      <strong>Lig-FR</strong> 0.9 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
+      <strong>Lig-FR</strong> 0.10 — dérivé d'<a href="https://github.com/rsms/inter">Inter</a>
       (SIL OFL 1.1). Le code du projet est sous licence MIT.
       <a href="https://github.com/stephanedenis/lig-fr">Code source</a>.
     </p>

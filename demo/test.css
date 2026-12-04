@@ -252,6 +252,10 @@ body.pile .probe { line-height: 2.1; }
 body.pile .test-table .word { line-height: 2.1; }
 body.pile .test-table .grapheme { line-height: 2.1; }
 
+body.overlay .probe { line-height: 1.55; }
+body.overlay .test-table .word { line-height: 1.5; }
+body.overlay .test-table .grapheme { line-height: 1.5; }
+
 .test-controls {
   display: flex;
   flex-wrap: wrap;

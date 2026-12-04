@@ -7,11 +7,12 @@
 [![police](https://img.shields.io/badge/police-SIL%20OFL%201.1-blue)](OFL.txt)
 [![code](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-Lig-FR est une **police web française à ligatures**, en deux fontes. Vingt-sept
+Lig-FR est une **police web française à ligatures**, en trois fontes. Vingt-sept
 graphèmes qui notent un son simple — `ph`, `eau`, `an`, `en`, `eu`, `in`… —
 sont traités par la fonction OpenType `liga` : soudés dans **Lig-FR**, empilés
-verticalement dans **Lig-FR Pile**. Les lettres restent reconnaissables :
-c'est la graphie qui se resserre, pas le texte qui change.
+verticalement dans **Lig-FR Pile**, ou surmontés de leur transcription API dans
+**Lig-FR Superposé**. Les lettres restent reconnaissables : c'est la graphie qui
+se resserre, pas le texte qui change.
 
 > **Démo :** <https://stephanedenis.github.io/lig-fr/> — bascule des ligatures,
 > spécimen modifiable, table des graphèmes.
@@ -30,8 +31,10 @@ son simple devient un glyphe unique.
 
 Cette version réalise le principe par **ligature graphique** : les lettres
 sont composées et soudées, elles ne sont pas remplacées par une transcription
-API. La table ci-dessous donne néanmoins le son visé, parce que c'est lui qui
-décide quelles séquences se lient — et lesquelles ne se lient pas.
+API. La fonte Superposé ajoute une transcription dessinée au-dessus des
+lettres, sans modifier le texte. La table ci-dessous donne le son visé, parce
+que c'est lui qui décide quelles séquences se lient — et lesquelles ne se
+lient pas.
 
 > **Un parti pris.** Certains trouveront l'idée **hérétique** : toucher aux
 > lettres, souder ce que l'orthographe sépare, remplacer des suites par des
@@ -43,12 +46,13 @@ décide quelles séquences se lient — et lesquelles ne se lient pas.
 > vos améliorations : le projet est ouvert, les fichiers sont là, et les
 > désaccords font souvent les meilleures idées.
 
-## Deux fontes
+## Trois fontes
 
 | Fonte | Ligature | Pour qui |
 |---|---|---|
 | **Lig-FR** | lettres soudées : hampes superposées, contours fusionnés | lecture courante |
 | **Lig-FR Pile** | lettres empilées verticalement, réduites à 62 % ; deux lettres suivent la ligne du haut et dépassent en bas, trois restent sur la ligne de base | apprentissage : chaque lettre reste distincte |
+| **Lig-FR Superposé** | deux étages : la transcription API au-dessus, les lettres du graphème côte à côte en dessous, réduites à 46 % | voir le son et l'écriture d'un même coup d'œil |
 
 La fonte Pile garde la même table, les mêmes fonctions `clig`, `calt` et `liga`,
 et les mêmes règles contextuelles. Seul le dessin des 27 ligatures change :
@@ -56,6 +60,11 @@ et les mêmes règles contextuelles. Seul le dessin des 27 ligatures change :
 empilés. L'ascendante du fichier est portée à 2900 unités et la descendante à
 −900 pour que les piles tiennent dans la ligne ; prévoir `line-height: 1.9` à
 `2.1`.
+
+La fonte Superposé suit la même table et les mêmes règles. `ph` devient un `f`
+au-dessus de `p h`, `eau` un `o` au-dessus de `e a u` : les lettres du dessous
+restent **côte à côte**, sur une seule ligne. L'ascendante est portée à 2200
+unités et la descendante à −500 ; prévoir `line-height: 1.5`.
 
 ## Les vingt-sept ligatures
 
@@ -100,7 +109,7 @@ prononce), `gaz` (le `z` se prononce).
 La fonction **`ss09`** remplace le `s` non final par le **s long** `ſ` :
 `maiſon`, `hiſtoire`, `sons` (le `s` final reste `s`). C'est le symbole que la
 typographie limitée a fait disparaître au profit du `s` court. L'option est
-disponible dans les deux fontes, se coupe par défaut, et s'active par
+disponible dans les trois fontes, se coupe par défaut, et s'active par
 `font-feature-settings: "ss09" 1` ou la bascule «&nbsp;Histoire&nbsp;» de la
 démo. Le `ss` doublé (`poisson`) n'est pas transformé.
 
@@ -182,6 +191,13 @@ la coupe.
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Lig-FR Superposé";
+  src: url("dist/LigFRSuperpose-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 .texte {
   font-family: "Lig-FR", system-ui, sans-serif;
   font-feature-settings: "liga" 1, "clig" 1;
@@ -192,6 +208,13 @@ la coupe.
   font-family: "Lig-FR Pile", system-ui, sans-serif;
   font-feature-settings: "liga" 1, "clig" 1;
   line-height: 1.9;
+}
+
+/* Pour voir le son au-dessus des lettres qui l'écrivent */
+.son-ecriture {
+  font-family: "Lig-FR Superposé", system-ui, sans-serif;
+  font-feature-settings: "liga" 1, "clig" 1;
+  line-height: 1.5;
 }
 
 /* Variante historique : s long */
@@ -206,15 +229,16 @@ la coupe.
 }
 ```
 
-Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` et
-`LigFRPile-Regular.woff2` (43 Kio chacun), avec leurs `.ttf` (120–121 Kio). Les
-deux fontes sont sous-ensembles au latin, aux accents français et à la
-ponctuation utile.
+Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2`,
+`LigFRPile-Regular.woff2` (43 Kio chacun) et `LigFRSuperpose-Regular.woff2`
+(44 Kio), avec leurs `.ttf` (120–124 Kio). Les trois fontes sont sous-ensembles
+au latin, aux accents français et à la ponctuation utile.
 
 Les ligatures sont une substitution de rendu. Le texte sélectionné, copié,
 indexé ou lu par un lecteur d'écran reste `phare`, `beau`, `enfant` — jamais une
-transcription. C'est aussi ce qui permet de les désactiver sans perdre une
-lettre.
+transcription. La fonte Superposé la dessine dans le glyphe, mais le texte reste
+l'orthographe. C'est aussi ce qui permet de désactiver les ligatures sans perdre
+une lettre.
 
 ### Bilingue
 
@@ -269,10 +293,10 @@ ligatures.
    `grand` de `anne`, `champ` de `ami`, `bon` de `bonne`.
 9. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
    combinants, la ponctuation et l'euro ; les 1010 glyphes restants pèsent
-   43 Kio en WOFF2.
+   43–44 Kio en WOFF2.
 10. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
     son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
-    sont traités, chaque ligature est plus étroite que la séquence nue.
+    sont traités, et chaque fonte garde sa géométrie propre.
 
 ### La fonte Pile
 
@@ -286,10 +310,32 @@ lettres restent posées sur la ligne de base et montent (`eau`, `ain`, `ein`,
 ascendante de 2900 et une descendante de −900 pour que les piles tiennent dans
 la ligne ; prévoir `line-height: 1.9` à `2.1`.
 
+### La fonte Superposé
+
+La troisième famille garde les lettres **côte à côte** et ajoute la
+transcription API au-dessus. Le dessin est produit par
+`add_overlay_ligature_glyphs` :
+
+- **rangée du haut** : la transcription API du son (`f`, `ʃ`, `ɑ̃`…), réduite à
+  **64 %** ; le tilde des nasales est centré sur l'encre de la voyelle, car
+  Inter n'ancre pas `ɔ` et `œ` ;
+- **rangée du bas** : les lettres du graphème, réduites à **46 %**, sur une
+  seule ligne et dans l'ordre de l'écriture (`p h` sous `f`, `e a u` sous `o`) ;
+- les deux rangées sont **centrées** dans la largeur du glyphe ; l'avance est la
+  plus large des deux, plus 30 unités de chaque côté ;
+- la ligne de base reste celle des lettres : le petit `p h` s'aligne sur le
+  reste du mot, la phonétique monte au-dessus ;
+- les deux étages ne se touchent pas (le `ʃ` descend à 800, le point du `i`
+  monte à 708) ; aucune union booléenne n'est nécessaire ;
+- l'ascendante est portée à 2200 unités, la descendante à −500 ; prévoir
+  `line-height: 1.5`.
+
 ## Limites assumées
 
-- **C'est une ligature graphique, pas une transcription phonétique.** Les
-  lettres restent des lettres ; le son n'est qu'un critère de sélection.
+- **Les fontes soudée et Pile sont des ligatures graphiques.** Les lettres
+  restent des lettres ; le son n'est qu'un critère de sélection. La fonte
+  Superposé ajoute, elle, une transcription API dessinée dans le glyphe ; le
+  texte sélectionné reste toujours l'orthographe.
 - **La soudure ferme parfois une aperture.** Dans `en`, `em`, `eu`, `œu` et
   `ch`, la hampe de la consonne suivante ferme l'ouverture du `e` ou du `c`.
   La fusion peut alors ajouter une contre-forme (l'aperture fermée devient un
@@ -316,6 +362,10 @@ la ligne ; prévoir `line-height: 1.9` à `2.1`.
 - **La fonte Pile est une fonte d'apprentissage.** Les lettres y sont à 62 %,
   les piles montent haut ou descendent bas : prévoir un interlignage de 1,9 à
   2,1. Elle sert à voir l'écriture source, pas à composer un long texte.
+- **La fonte Superposé est une fonte d'apprentissage.** Les lettres du dessous
+  sont à 46 % et la phonétique est une transcription simplifiée. `oi` (`wa`,
+  deux symboles) y est plus large que la séquence nue : la page de test mesure
+  l'écart en valeur absolue pour cette fonte.
 - **Ce n'est pas une police de labeur.** C'est une police d'affichage et
   d'expérimentation typographique ; pour lire longtemps, coupez `liga`.
 
@@ -326,14 +376,16 @@ la ligne ; prévoir `line-height: 1.9` à `2.1`.
 1. il attend `document.fonts.load` puis `document.fonts.check` ;
 2. pour chaque mot, il mesure la largeur du texte avec `font-feature-settings:
    "liga" 1` / `"liga" 0`, et avec `"clig" 1` / `"clig" 0` pour le doublage ;
-3. une ligature ou un doublage doit réduire la largeur d'au moins 3 %, un
-   blocage doit la laisser stable à 2 % près ;
+3. une ligature ou un doublage doit déplacer la largeur d'au moins 3 % (0,5 %
+   pour la fonte Superposé, dont la rangée phonétique peut compenser la
+   réduction ; l'écart y est mesuré en valeur absolue), un blocage doit la
+   laisser stable à 2 % près ;
 4. les lettres muettes se mesurent avec `"calt" 1` / `"calt" 0`, sur un mot
    suivi d'une espace (la règle a besoin d'un caractère après la lettre).
 
 La page couvre 27 ligatures, 12 blocages, 13 doublages et 18 lettres muettes,
-**pour les deux fontes** : un sélecteur permet de passer de Lig-FR à Lig-FR
-Pile, et les mêmes scores doivent tenir.
+**pour les trois fontes** : un sélecteur permet de passer de Lig-FR à Lig-FR
+Pile ou à Lig-FR Superposé, et les mêmes scores doivent tenir.
 
 La page affiche un tableau par catégorie, un score, un comparateur libre et un
 bouton « copier le rapport » (utile pour un rapport de bug). Elle est publiée
@@ -361,21 +413,20 @@ make check   # les deux
 ```
 
 La construction est reproductible : même Inter, même `table.py`, mêmes
-stratégies de soudure, même police.
+stratégies de dessin, mêmes polices.
 
 ## Structure du dépôt
 
 ```
 assets/          Inter variable + licence OFL
-dist/            LigFR-Regular.* et LigFRPile-Regular.*
+dist/            LigFR-Regular.*, LigFRPile-Regular.*, LigFRSuperpose-Regular.*
 src/ligfr/
-  table.py       la table des 25 graphèmes et des sons
+  table.py       la table des 27 graphèmes et des sons
   geometry.py    hampes, profils de bord, union des contours
-  build.py       instanciation, soudures, gémination, GSUB, sous-ensemble
+  build.py       instanciation, soudures, piles, superposition, GSUB, sous-ensemble
 tools/build.py   point d'entrée
 tests/           tests de façonnage HarfBuzz
 demo/            page de démonstration (CSS, JS, données générées)
-dist/            LigFR-Regular.ttf et .woff2
 docs/            phonologie et règles de contexte
 index.html       la démo, publiée par GitHub Pages
 ```
