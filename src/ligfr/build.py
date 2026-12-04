@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pathops
+
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
@@ -59,7 +61,7 @@ BASE_FONT = ROOT / "assets" / "Inter-var.ttf"
 DIST = ROOT / "dist"
 
 STYLE = "Regular"
-VERSION = "0.810"
+VERSION = "0.900"
 
 #: Métriques verticales de la fonte Pile : la pile la plus haute (trois lettres
 #: dont un i pointé) monte à ~2818 unités ; l'ascendante est fixée à 2900.
@@ -219,6 +221,87 @@ def _add_composite(font: TTFont, name: str, parts: list[tuple[str, int]]) -> Non
     font["hmtx"][name] = (font["hmtx"][parts[-1][0]][0] + parts[-1][1], glyph.xMin)
 
 
+#: Lettres dont l'aperture doit rester ouverte dans une ligature soudée.
+APERTURE_FIRST = frozenset({"c", "e", "oe"})
+APERTURE_GAP = 60
+APERTURE_BRIDGE_Y = 90
+APERTURE_BRIDGE_THICKNESS = 90
+
+
+def _nearest_y(profile: dict[int, tuple[float, float]], target: int) -> int:
+    return min(profile, key=lambda y: abs(y - target))
+
+
+def _capsule_path(x0: float, x1: float, y: float, thickness: float):
+    """Pleine barre à bouts ronds, comme contour pathops."""
+    import math
+
+    radius = thickness / 2
+    points = []
+    for index in range(13):
+        angle = -math.pi / 2 + index * math.pi / 12
+        points.append((x1 + radius * math.cos(angle), y + radius * math.sin(angle)))
+    for index in range(13):
+        angle = math.pi / 2 + index * math.pi / 12
+        points.append((x0 + radius * math.cos(angle), y + radius * math.sin(angle)))
+    path = pathops.Path()
+    path.moveTo(*points[0])
+    for point in points[1:]:
+        path.lineTo(*point)
+    path.close()
+    return path
+
+
+def _aperture_glyph(
+    glyph_set,
+    glyf,
+    sequence: tuple[str, ...],
+    geometries: dict[str, Geometry],
+    x_height: float,
+    hmtx,
+):
+    """Soude la première paire en laissant l'aperture ouverte, pont au pied."""
+    first = geometries[sequence[0]]
+    second = geometries[sequence[1]]
+    y_top = _nearest_y(first.profile, int(0.82 * x_height))
+    y_second = _nearest_y(second.profile, y_top)
+    first_right = first.profile[y_top][1]
+    second_left = second.profile[y_second][0]
+    offsets = [0, round(first_right + APERTURE_GAP - second_left)]
+    for index in range(2, len(sequence)):
+        offsets.append(
+            offsets[-1]
+            + glyf[sequence[index - 1]].xMax
+            - glyf[sequence[index]].xMin
+            - OVERLAP
+        )
+
+    y_bridge = _nearest_y(first.profile, APERTURE_BRIDGE_Y)
+    y_bridge_second = _nearest_y(second.profile, y_bridge)
+    left = first.profile[y_bridge][1] + offsets[0] - 10
+    right = second.profile[y_bridge_second][0] + offsets[1] + 10
+    x0, x1 = min(left, right), max(left, right)
+    bridge = _capsule_path(x0, x1, y_bridge, APERTURE_BRIDGE_THICKNESS)
+
+    paths = []
+    for name, dx in zip(sequence, offsets):
+        path = pathops.Path()
+        glyph_set[name].draw(path.getPen(glyphSet=glyph_set))
+        if dx:
+            path = path.transform(1, 0, 0, 1, dx, 0)
+        paths.append(path)
+    paths.append(bridge)
+
+    merged = paths[0]
+    for path in paths[1:]:
+        merged = pathops.op(merged, path, pathops.PathOp.UNION)
+    pen = TTGlyphPen(None)
+    merged.draw(pen)
+    glyph = pen.glyph()
+    glyph.recalcBounds(glyf)
+    return glyph, offsets[-1] + hmtx[sequence[-1]][0]
+
+
 def add_ligature_glyphs(font: TTFont, stack: bool = False) -> None:
     """Compose les ligatures : soudées, ou empilées pour la fonte Pile."""
     if stack:
@@ -240,17 +323,20 @@ def add_ligature_glyphs(font: TTFont, stack: bool = False) -> None:
     for lig in LIGATURES:
         for name in lig.sequence:
             geometry(name)
-        offsets = None
-        if uses_stem_join(lig):
-            offsets = stem_offsets(lig.sequence, geometries)
-        if offsets is None:
-            offsets = overlap_offsets(glyf, lig.sequence, OVERLAP)
-        glyph = union_glyph(glyph_set, lig.sequence, offsets, glyf)
+        if lig.sequence[0] in APERTURE_FIRST:
+            glyph, advance = _aperture_glyph(
+                glyph_set, glyf, lig.sequence, geometries, x_height, hmtx
+            )
+        else:
+            offsets = None
+            if uses_stem_join(lig):
+                offsets = stem_offsets(lig.sequence, geometries)
+            if offsets is None:
+                offsets = overlap_offsets(glyf, lig.sequence, OVERLAP)
+            glyph = union_glyph(glyph_set, lig.sequence, offsets, glyf)
+            advance = offsets[-1] + hmtx[lig.sequence[-1]][0]
         glyf[lig.glyph] = glyph
-        hmtx[lig.glyph] = (
-            offsets[-1] + hmtx[lig.sequence[-1]][0],
-            glyph.xMin,
-        )
+        hmtx[lig.glyph] = (advance, glyph.xMin)
 
 
 def _stack_offsets(sequence: tuple[str, ...], glyf, scale: float, gap: int) -> list[float]:

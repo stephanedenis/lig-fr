@@ -211,7 +211,7 @@ def test_family_names(font: TTFont) -> None:
 
 
 def test_version(font: TTFont) -> None:
-    assert font["head"].fontRevision == pytest.approx(0.81, abs=0.001)
+    assert font["head"].fontRevision == pytest.approx(0.9, abs=0.001)
 
 
 def test_default_shaping_applies_ligatures(shaper: Shaper) -> None:

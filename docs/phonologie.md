@@ -122,14 +122,20 @@ Chaque ligature est un **glyphe simple** dont les contours ont été fusionnés 
 3. **Union booléenne.** Les contours sont réunis avec skia-pathops. Le résultat
    n'a plus de doubles traits ni de composants superposés : un seul contour,
    des contre-formes propres.
+4. **Aperture ouverte.** Les ligatures dont la première lettre est `c`, `e` ou
+   `œ` (`ch`, `en`, `em`, `eu`, `ei`, `eau`, `ein`, `œu`, `et`, `ez`) ne sont
+   pas soudées par simple recouvrement : la seconde lettre est décalée pour
+   laisser **60 unités de jour en haut** de l'aperture, et un **pont de pied**
+   de 90 unités relie les deux lettres. `ch` garde ainsi son `c` lisible et ne
+   se confond plus avec un `d`.
 
 Le contrôle automatique compte les composantes connexes et les contre-formes :
 
 - toutes les ligatures sont soudées en un bloc (le point du `i` reste détaché) ;
 - les contre-formes fermées du `a`, du `o`, du `p`, du `q`, du `g` et du `œ`
   sont conservées à 100 % de leur surface quand les hampes sont superposées ;
-- la soudure peut fermer une aperture (`en`, `em`, `eu`, `œu`, `ch`) : la
-  contre-forme fermée devient alors un creux supplémentaire.
+- les apertures de `c`, `e` et `œ` restent ouvertes : le pont de pied ferme le
+  bas, jamais le haut.
 
 ## La fonte Pile
 
@@ -259,8 +265,10 @@ mot suivi d'une espace.
    séquence nue, et ne pas fermer une contre-forme utile.
 5. Mettre à jour le README et, si le contexte change, ce document.
 6. Choisir la stratégie de soudure : ajouter le graphème à `STEM_JOINS` dans
-   `table.py` si les deux lettres ont une hampe au contact, sinon le
-   recouvrement de 120 unités s'applique.
+   `table.py` si les deux lettres ont une hampe au contact ; si la première
+   lettre est `c`, `e` ou `œ`, l'ouverture d'aperture s'applique
+   automatiquement (`APERTURE_FIRST`) ; sinon le recouvrement de 120 unités
+   s'applique.
 
 Les séquences plus longues sont compilées d'abord, et HarfBuzz choisit la plus
 longue au rendu : `ain` avant `ai`, `eau` avant `au`.

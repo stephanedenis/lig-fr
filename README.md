@@ -194,9 +194,9 @@ la coupe.
 ```
 
 Les fichiers sont dans [`dist/`](dist/) : `LigFR-Regular.woff2` et
-`LigFRPile-Regular.woff2` (43 Kio chacun), avec leurs `.ttf` (120 Kio). Les deux
-fontes sont sous-ensembles au latin, aux accents français et à la ponctuation
-utile.
+`LigFRPile-Regular.woff2` (43 Kio chacun), avec leurs `.ttf` (120–121 Kio). Les
+deux fontes sont sous-ensembles au latin, aux accents français et à la
+ponctuation utile.
 
 Les ligatures sont une substitution de rendu. Le texte sélectionné, copié,
 indexé ou lu par un lecteur d'écran reste `phare`, `beau`, `enfant` — jamais une
@@ -216,31 +216,35 @@ lettre.
 3. **Contours fusionnés.** Les contours des lettres sont réunis par une
    opération booléenne (skia-pathops). Plus de double trait, plus de composants
    superposés : un seul contour, des contre-formes propres. Les contre-formes
-   fermées (`a`, `o`, `p`, `q`, `g`, `œ`) sont conservées ; la soudure peut en
-   revanche fermer une aperture (`en`, `ch`).
-4. **Fonction `liga`.** Vingt-sept ligatures : vingt-cinq règles directes et
+   fermées (`a`, `o`, `p`, `q`, `g`, `œ`) sont conservées.
+4. **Aperture ouverte.** Les ligatures qui commencent par une lettre à aperture
+   (`c`, `e`, `œ`) — `ch`, `en`, `em`, `eu`, `ei`, `eau`, `ein`, `œu`, `et`,
+   `ez` — gardent un **jour de 60 unités en haut** et sont reliées par un
+   **pont de pied** de 90 unités : `ch` ne se lit plus comme un `d`, et le `e`
+   de `en` garde son ouverture.
+5. **Fonction `liga`.** Vingt-sept ligatures : vingt-cinq règles directes et
    deux contextuelles (`et`, `ez`), qui n'agissent qu'en fin de mot. La lookup
    `liga` est active par défaut ; HarfBuzz choisit la séquence la plus longue :
    `eau` avant `au`, `ain` avant `ai`.
-5. **Doublage.** La fonction `clig` remplace `nn`, `mm`, `ll`, `ss`… par une
+6. **Doublage.** La fonction `clig` remplace `nn`, `mm`, `ll`, `ss`… par une
    lettre et ses deux points de gémination. Elle passe **avant** `liga` : dans
    `bonne`, `nn` devient `n` marqué, donc `on` ne peut plus se lier.
-6. **Lettres muettes.** La fonction `calt` remplace une lettre finale par son
+7. **Lettres muettes.** La fonction `calt` remplace une lettre finale par son
    exposant quand elle est suivie d'une espace ou d'une ponctuation. Elle est
    fusionnée dans le `calt` d'Inter, donc active par défaut ; elle passe avant
    `liga`, et le `e` exposé reste un contexte bloquant pour les nasales
    (`une` ne devient pas `un`).
-7. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
+8. **Contexte nasal.** Un doublon `n.nonnasal` / `m.nonnasal` est substitué
    quand la consonne n'est pas nasale : devant une voyelle (`animal`, `une`),
    devant `n`/`m` (`année`, `bonne`, `femme`), et devant une voyelle de liaison
    (`bon ami`). La ligature ne peut alors plus se former. C'est ce qui distingue
    `grand` de `anne`, `champ` de `ami`, `bon` de `bonne`.
-8. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
+9. **Sous-ensemble.** La police finale ne garde que le latin, les diacritiques
    combinants, la ponctuation et l'euro ; les 1010 glyphes restants pèsent
    43 Kio en WOFF2.
-9. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
-   son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
-   sont traités, chaque ligature est plus étroite que la séquence nue.
+10. **Tests.** Le rendu est vérifié avec HarfBuzz : chaque graphème produit bien
+    son glyphe, chaque blocage contextuel tient, chaque doublage et chaque lettre muette
+    sont traités, chaque ligature est plus étroite que la séquence nue.
 
 ### La fonte Pile
 
