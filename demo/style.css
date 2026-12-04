@@ -328,3 +328,30 @@ body.pile .grapheme { line-height: 2.1; }
 .parti-pris h2 { margin-top: 0; font-size: 1.5rem; }
 .parti-pris p { margin: 0.7rem 0 0; }
 .parti-pris strong { color: var(--accent); }
+
+/* Language switch */
+.lang-switch {
+  position: fixed;
+  top: 1rem;
+  right: 1.2rem;
+  z-index: 50;
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.22rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  box-shadow: 0 8px 24px -18px rgba(0, 0, 0, 0.45);
+}
+.lang-switch a,
+.lang-switch span {
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.lang-switch a { color: var(--muted); }
+.lang-switch a:hover { color: var(--ink); }
+.lang-switch span[aria-current="page"] { background: var(--accent); color: #fff; }

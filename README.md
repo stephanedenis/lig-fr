@@ -18,6 +18,9 @@ c'est la graphie qui se resserre, pas le texte qui change.
 > **Tests navigateur :** <https://stephanedenis.github.io/lig-fr/test.html> —
 > vérification des 27 ligatures et des blocages, mesurés dans votre navigateur.
 
+> **Version anglaise :** [Lig-EN](https://github.com/stephanedenis/lig-en) —
+> la même idée pour l'anglais, avec une couche historique (þ, ȝ, ƿ, ſ).
+
 ## Le principe
 
 Le français écrit un même son avec plusieurs lettres. /f/ s'écrit `f` ou `ph` ;
@@ -212,6 +215,21 @@ Les ligatures sont une substitution de rendu. Le texte sélectionné, copié,
 indexé ou lu par un lecteur d'écran reste `phare`, `beau`, `enfant` — jamais une
 transcription. C'est aussi ce qui permet de les désactiver sans perdre une
 lettre.
+
+### Bilingue
+
+Les deux projets sont deux familles distinctes. Pour un texte mixte, on change
+de famille avec la langue :
+
+```css
+:lang(fr) { font-family: "Lig-FR", system-ui, sans-serif; }
+:lang(en) { font-family: "Lig-EN", system-ui, sans-serif; }
+```
+
+Le `lang` du document ou du fragment (`<html lang="fr">`, `<span lang="en">`)
+sélectionne la règle ; le `font-family` décide ensuite de la table de ligatures.
+Chaque famille ne connaît que la sienne : `lang` seul ne bascule pas les
+ligatures.
 
 ## Comment ça marche
 
