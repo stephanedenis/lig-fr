@@ -30,6 +30,16 @@ sont composées et soudées, elles ne sont pas remplacées par une transcription
 API. La table ci-dessous donne néanmoins le son visé, parce que c'est lui qui
 décide quelles séquences se lient — et lesquelles ne se lient pas.
 
+> **Un parti pris.** Certains trouveront l'idée **hérétique** : toucher aux
+> lettres, souder ce que l'orthographe sépare, remplacer des suites par des
+> symboles. D'autres la trouveront **pratique** : un son, un signe, moins
+> d'ambiguïté à la lecture.
+>
+> Prenez le temps d'apprivoiser ce que peut apporter cette police **gratuite et
+> libre**. Si vous ne l'aimez pas, n'hésitez pas à proposer des variantes avec
+> vos améliorations : le projet est ouvert, les fichiers sont là, et les
+> désaccords font souvent les meilleures idées.
+
 ## Deux fontes
 
 | Fonte | Ligature | Pour qui |
