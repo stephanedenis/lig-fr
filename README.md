@@ -18,6 +18,8 @@ se resserre, pas le texte qui change.
 > spécimen modifiable, table des graphèmes.
 > **Tests navigateur :** <https://stephanedenis.github.io/lig-fr/test.html> —
 > vérification des 28 ligatures et des blocages, mesurés dans votre navigateur.
+> **Famille :** <https://stephanedenis.github.io/fonofonts/> — les trois fontes
+> Lig (fr, en, zh) réunies en un site.
 
 > **Version anglaise :** [Lig-EN](https://github.com/stephanedenis/lig-en) —
 > la même idée pour l'anglais, avec une couche historique (þ, ȝ, ƿ, ſ).
